@@ -1,0 +1,153 @@
+{
+  "app": "SolScope",
+  "version": 1,
+  "date": "2026-12-02",
+  "timestamp": "2026-12-02T05:55:02.474Z",
+  "source": "CoinGecko API /coins/markets?category=solana-ecosystem",
+  "tokens": [
+    {
+      "symbol": "SOL",
+      "name": "Solana",
+      "price_usd": 72.34,
+      "market_cap_usd": 42867544665,
+      "change_24h_pct": -1.5
+    },
+    {
+      "symbol": "LINK",
+      "name": "Chainlink",
+      "price_usd": 8.93,
+      "market_cap_usd": 6845355068,
+      "change_24h_pct": -4.47
+    },
+    {
+      "symbol": "PAXG",
+      "name": "PAX Gold",
+      "price_usd": 3588.98,
+      "market_cap_usd": 1605306498,
+      "change_24h_pct": -0.93
+    },
+    {
+      "symbol": "AAVE",
+      "name": "Aave",
+      "price_usd": 96.34,
+      "market_cap_usd": 1487936013,
+      "change_24h_pct": -1
+    },
+    {
+      "symbol": "ENA",
+      "name": "Ethena",
+      "price_usd": 0.104757,
+      "market_cap_usd": 1414217118,
+      "change_24h_pct": -1.68
+    },
+    {
+      "symbol": "SUSDE",
+      "name": "Ethena Staked USDe",
+      "price_usd": 1.26,
+      "market_cap_usd": 1065045353,
+      "change_24h_pct": 0.01
+    },
+    {
+      "symbol": "PUMP",
+      "name": "Pump.fun",
+      "price_usd": 0.00290705,
+      "market_cap_usd": 1021536829,
+      "change_24h_pct": -0.86
+    },
+    {
+      "symbol": "WSOL",
+      "name": "Wrapped SOL",
+      "price_usd": 72.26,
+      "market_cap_usd": 1007206839,
+      "change_24h_pct": -1.53
+    },
+    {
+      "symbol": "JUP",
+      "name": "Jupiter",
+      "price_usd": 0.240962,
+      "market_cap_usd": 799843343,
+      "change_24h_pct": -1.4
+    },
+    {
+      "symbol": "JITOSOL",
+      "name": "Jito Staked SOL",
+      "price_usd": 95.06,
+      "market_cap_usd": 727965619,
+      "change_24h_pct": -1.37
+    },
+    {
+      "symbol": "RENDER",
+      "name": "Render",
+      "price_usd": 1.28,
+      "market_cap_usd": 711824706,
+      "change_24h_pct": -2.46
+    },
+    {
+      "symbol": "BNSOL",
+      "name": "Binance Staked SOL",
+      "price_usd": 82.54,
+      "market_cap_usd": 686388283,
+      "change_24h_pct": -1.46
+    },
+    {
+      "symbol": "JLP",
+      "name": "Jupiter Perpetuals Liquidity Provider Token",
+      "price_usd": 3.67,
+      "market_cap_usd": 669799072,
+      "change_24h_pct": -1.05
+    },
+    {
+      "symbol": "INJ",
+      "name": "Injective",
+      "price_usd": 5.96,
+      "market_cap_usd": 596373927,
+      "change_24h_pct": -3.1
+    },
+    {
+      "symbol": "CAKE",
+      "name": "PancakeSwap",
+      "price_usd": 1.56,
+      "market_cap_usd": 494578478,
+      "change_24h_pct": -0.84
+    },
+    {
+      "symbol": "SOFID",
+      "name": "SoFiUSD",
+      "price_usd": 0.999296,
+      "market_cap_usd": 392070671,
+      "change_24h_pct": -0.03
+    },
+    {
+      "symbol": "PYTH",
+      "name": "Pyth Network",
+      "price_usd": 0.04973668,
+      "market_cap_usd": 391674264,
+      "change_24h_pct": 3.3
+    },
+    {
+      "symbol": "WLFI",
+      "name": "World Liberty Financial",
+      "price_usd": 0.01428327,
+      "market_cap_usd": 380977881,
+      "change_24h_pct": 4.34
+    },
+    {
+      "symbol": "JUPSOL",
+      "name": "Jupiter Staked SOL",
+      "price_usd": 88.4,
+      "market_cap_usd": 380849118,
+      "change_24h_pct": -1.41
+    },
+    {
+      "symbol": "RAY",
+      "name": "Raydium",
+      "price_usd": 1.35,
+      "market_cap_usd": 364723951,
+      "change_24h_pct": 1.57
+    }
+  ],
+  "sha256": "e9b0086deff9504ecf6aa62da5ca6d68439b9fa63dcde994838364af3001bb63",
+  "tx": "5nXy7TNdt6omaNg26yRNy32xM3ghAQY1x9eE492HrzpxrnqdkqrfWx88hFukuw46UsYPr4CaU9XXQVBv4wvpkSb3",
+  "cluster": "devnet",
+  "anchor_wallet": "HHH5rUzh5L1ZxsXE2HKL2iQzto9dxQKr8mg1XVCDrfvf"
+}
