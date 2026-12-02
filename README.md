@@ -1,5 +1,11 @@
 # SolScope — Solana Long-Tail Radar
 
+![Live](https://img.shields.io/badge/live-solscope--rouge.vercel.app-7c5cff)
+![CoinGecko Analyst API](https://img.shields.io/badge/CoinGecko-Analyst%20API-8dc63f)
+![Solana](https://img.shields.io/badge/Solana-devnet%20anchors-9945FF)
+
+Built for the CoinGecko × Superteam **Long Tail** hackathon (Consumer Apps).
+
 SolScope helps you discover Solana's long-tail tokens with live CoinGecko data, and proves what the market looked like on any given day with a daily snapshot anchored on Solana devnet.
 
 **Live app:** https://solscope-rouge.vercel.app
