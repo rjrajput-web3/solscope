@@ -2,7 +2,7 @@
 
 SolScope helps you discover Solana's long-tail tokens with live CoinGecko data, and proves what the market looked like on any given day with a daily snapshot anchored on Solana devnet.
 
-**Live app:** https://solscope.vercel.app
+**Live app:** https://solscope-rouge.vercel.app
 
 ## What it does
 
