@@ -4,19 +4,20 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 
 const MEMO_PROGRAM_ID = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
-const STABLES = new Set(['usdt','usdc','usds','usde','usdg','usd1','usdy','pyusd','usyc','dai','buidl','ousd','eurc','ustb','jaaa','usdgo','syrupusdc','pstusdc','susdai','prime']);
-const WRAPPED = new Set(['wbtc','cbbtc','weth','wbnb','fbtc']);
+import { isLongTailSolana } from '../lib/filter.mjs';
 const ROOT = process.env.HOME + '/workspace/long-tail';
-const SNAP_DIR = path.join(ROOT, 'solscope/public/snapshots');
+const SNAP_DIR = process.env.SNAP_DIR || new URL('../public/snapshots', import.meta.url).pathname;
+const KEYPAIR = process.env.DEVNET_KEYPAIR || path.join(ROOT, '.secrets/devnet-anchor.json');
 
-const secret = JSON.parse(fs.readFileSync(path.join(ROOT, '.secrets/devnet-anchor.json'), 'utf8'));
+const secret = JSON.parse(fs.readFileSync(KEYPAIR, 'utf8'));
 const kp = Keypair.fromSecretKey(Uint8Array.from(secret));
 const conn = new Connection('https://api.devnet.solana.com', 'confirmed');
 
-const res = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&category=solana-ecosystem&order=market_cap_desc&per_page=100&page=1&sparkline=false&price_change_percentage=24h', { headers: { accept: 'application/json' } });
+const res = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&category=solana-ecosystem&order=market_cap_desc&per_page=250&page=1&sparkline=false&price_change_percentage=24h,7d', { headers: { accept: 'application/json' } });
 if (!res.ok) { console.error('CoinGecko HTTP', res.status); process.exit(1); }
 const coins = await res.json();
-const native = coins.filter(c => !STABLES.has(c.symbol.toLowerCase()) && !WRAPPED.has(c.symbol.toLowerCase()) && c.market_cap).slice(0, 20);
+const native = coins.filter(isLongTailSolana).slice(0, 20);
+if (native.length < 20) { console.error('only', native.length, 'tokens passed the filter; aborting'); process.exit(1); }
 
 const now = new Date();
 const snapshot = {
@@ -48,10 +49,11 @@ for (let i = 0; i < 40; i++) {
 if (!ok) { console.error('not confirmed; check manually', sig); process.exit(2); }
 console.log('EXPLORER https://explorer.solana.com/tx/' + sig + '?cluster=devnet');
 fs.mkdirSync(SNAP_DIR, { recursive: true });
-fs.writeFileSync(path.join(SNAP_DIR, `${snapshot.date}.json`), JSON.stringify({ ...snapshot, sha256: hash, tx: sig, cluster: 'devnet', anchor_wallet: kp.publicKey.toBase58() }, null, 2));
+const stamp = snapshot.timestamp.slice(0, 16).replace(/[-:T]/g, '');
+fs.writeFileSync(path.join(SNAP_DIR, `${snapshot.date}-${stamp.slice(8)}.json`), JSON.stringify({ ...snapshot, sha256: hash, tx: sig, cluster: 'devnet', anchor_wallet: kp.publicKey.toBase58() }, null, 2));
 let index = [];
 try { index = JSON.parse(fs.readFileSync(path.join(SNAP_DIR, 'index.json'), 'utf8')); } catch {}
-index = index.filter(e => e.date !== snapshot.date);
+index = index.filter(e => e.tx !== sig);
 index.push({ date: snapshot.date, sha256: hash, tx: sig, tokens: snapshot.tokens.length });
 index.sort((a, b) => b.date.localeCompare(a.date));
 fs.writeFileSync(path.join(SNAP_DIR, 'index.json'), JSON.stringify(index, null, 2));

@@ -4,5 +4,11 @@
     "sha256": "e9b0086deff9504ecf6aa62da5ca6d68439b9fa63dcde994838364af3001bb63",
     "tx": "5nXy7TNdt6omaNg26yRNy32xM3ghAQY1x9eE492HrzpxrnqdkqrfWx88hFukuw46UsYPr4CaU9XXQVBv4wvpkSb3",
     "tokens": 20
+  },
+  {
+    "date": "2026-12-02",
+    "sha256": "8a20c03f9e51281aeefad50c87b2ca3a6956ce3a13f073afe1bae13d506b87bb",
+    "tx": "2HszvyAyVUtZo1DHjjxePAsC8MXJ34LcY5WpfqpSoVpjCXgs7XcKLRiyinsp33jtyG5c9vPJVQCHiQ3cDh5tuATP",
+    "tokens": 20
   }
 ]

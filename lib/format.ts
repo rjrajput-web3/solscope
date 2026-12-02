@@ -33,3 +33,10 @@ export function shortHash(h: string): string {
 export function shortSig(s: string): string {
   return s.slice(0, 8) + "…" + s.slice(-8);
 }
+
+export function fmtUtc(iso: string | number | Date | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+}

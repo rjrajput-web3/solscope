@@ -5,7 +5,7 @@ import type { AnchorRecord } from "./types";
 export const ANCHOR_WALLET = "HHH5rUzh5L1ZxsXE2HKL2iQzto9dxQKr8mg1XVCDrfvf";
 
 const DEVNET_RPC = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
-const MAINNET_RPC = "https://api.mainnet-beta.solana.com";
+const MAINNET_RPC = process.env.SOLANA_MAINNET_RPC_URL || "https://api.mainnet-beta.solana.com";
 
 function devnet(): Connection {
   return new Connection(DEVNET_RPC, "confirmed");

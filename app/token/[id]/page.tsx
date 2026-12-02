@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCoin, getMarketChart } from "@/lib/coingecko";
 import { fmtPrice, fmtUsd, fmtPct, pctClass } from "@/lib/format";
 import PriceChart from "@/components/PriceChart";
+import TokenIcon from "@/components/TokenIcon";
 
 export const revalidate = 300;
 
@@ -62,8 +63,7 @@ export default async function TokenPage({
   return (
     <>
       <div className="detail-head">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={image.large || image.small} alt={String(coin.symbol)} width={46} height={46} />
+        <TokenIcon src={image.large || image.small} symbol={String(coin.symbol)} size={46} />
         <h1>
           {String(coin.name)}{" "}
           <span style={{ color: "var(--muted)", fontSize: 20 }}>

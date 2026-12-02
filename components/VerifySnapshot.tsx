@@ -9,7 +9,15 @@ import type { SnapshotFile } from "@/lib/types";
  * /public/snapshots carries the hash + tx signature; the canonical payload is
  * the file minus those anchor fields (same construction as scripts/anchor.mjs).
  */
-export default function VerifySnapshot({ snapshot }: { snapshot: SnapshotFile }) {
+export default function VerifySnapshot({
+  snapshot,
+  onchainHash,
+}: {
+  snapshot: SnapshotFile;
+  /** hash read back from the Solana devnet memo (falls back to the file's own field) */
+  onchainHash?: string;
+}) {
+  const expected = onchainHash ?? snapshot.sha256;
   const [state, setState] = useState<"idle" | "checking" | "ok" | "bad">("idle");
   const [computed, setComputed] = useState<string>("");
 
@@ -30,7 +38,7 @@ export default function VerifySnapshot({ snapshot }: { snapshot: SnapshotFile })
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
       setComputed(hex);
-      setState(hex === snapshot.sha256 ? "ok" : "bad");
+      setState(hex === expected ? "ok" : "bad");
     } catch {
       setState("bad");
     }
@@ -48,7 +56,7 @@ export default function VerifySnapshot({ snapshot }: { snapshot: SnapshotFile })
       )}
       {state === "bad" && (
         <div className="verify-result bad">
-          ✗ Mismatch — computed {computed.slice(0, 16)}… vs anchored {snapshot.sha256.slice(0, 16)}…
+          ✗ Mismatch — computed {computed.slice(0, 16)}… vs anchored {expected.slice(0, 16)}…
         </div>
       )}
       {state === "ok" && (

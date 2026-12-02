@@ -6,7 +6,7 @@ SolScope helps you discover Solana's long-tail tokens with live CoinGecko data, 
 
 ## What it does
 
-- **Radar** — native Solana projects ranked by market cap (stablecoins and wrapped assets from other chains filtered out), with live price, 24h/7d change, volume and 7-day sparklines.
+- **Radar** — native Solana projects ranked by market cap (stablecoins, wrapped/tokenized assets, SOL derivatives and multi-chain majors filtered out), with live price, 24h/7d change, volume and 7-day sparklines.
 - **Trending** — CoinGecko's most-searched coins right now.
 - **Token pages** — price chart (24h / 7d / 30d / 90d), market stats, all-time high, categories and description.
 - **Onchain Proof** — every day, the top 20 native Solana tokens by market cap are snapshotted, hashed with SHA-256, and the hash is written to Solana devnet in an SPL Memo transaction. The proof page reads those anchors back over Solana RPC and lets anyone recompute the hash in their browser to verify the published snapshot matches what was anchored.

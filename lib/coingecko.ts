@@ -1,21 +1,11 @@
 import type { CoinMarket, TrendingCoin } from "./types";
+import { excludeReason, isLongTailSolana } from "./filter.mjs";
 
-const BASE = "https://api.coingecko.com/api/v3";
+const BASE = process.env.COINGECKO_BASE_URL || "https://api.coingecko.com/api/v3";
 
-// Tokens that are stablecoins or wrapped assets from other chains.
-// They dominate the raw "solana-ecosystem" category by market cap but are
-// not native Solana projects, so the radar filters them out of its main list.
-const STABLES = new Set([
-  "usdt", "usdc", "usds", "usde", "usdg", "usd1", "usdy", "pyusd", "usyc",
-  "dai", "buidl", "ousd", "eurc", "ustb", "jaaa", "usdgo", "syrupusdc",
-  "pstusdc", "susdai", "prime",
-]);
-const WRAPPED = new Set(["wbtc", "cbbtc", "weth", "wbnb", "fbtc"]);
-
-export function isNativeSolanaToken(c: CoinMarket): boolean {
-  const s = c.symbol.toLowerCase();
-  return !STABLES.has(s) && !WRAPPED.has(s) && !!c.market_cap;
-}
+/** Why a coin is (or is not) on the radar. Shared with scripts/anchor.mjs. */
+export const radarExcludeReason = (c: CoinMarket): string | null => excludeReason(c);
+export const isNativeSolanaToken = (c: CoinMarket): boolean => isLongTailSolana(c);
 
 function headers(): Record<string, string> {
   const h: Record<string, string> = { accept: "application/json" };
@@ -24,16 +14,22 @@ function headers(): Record<string, string> {
   return h;
 }
 
+// Last good response per path. If CoinGecko rate-limits the free tier we keep
+// serving the previous data (marked stale) instead of an empty page.
+const lastGood = new Map<string, unknown>();
+
 async function cg<T>(path: string, revalidate: number): Promise<T | null> {
   try {
     const res = await fetch(`${BASE}${path}`, {
       headers: headers(),
       next: { revalidate },
     });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
+    if (!res.ok) return (lastGood.get(path) as T | undefined) ?? null;
+    const json = (await res.json()) as T;
+    lastGood.set(path, json);
+    return json;
   } catch {
-    return null;
+    return (lastGood.get(path) as T | undefined) ?? null;
   }
 }
 
@@ -45,6 +41,20 @@ export async function getSolanaTokens(limit = 50): Promise<CoinMarket[]> {
   );
   if (!data) return [];
   return data.filter(isNativeSolanaToken).slice(0, limit);
+}
+
+/** Raw category rows, used to explain what the radar filtered out. */
+export async function getFilteredOutCounts(): Promise<Record<string, number>> {
+  const data = await cg<CoinMarket[]>(
+    `/coins/markets?vs_currency=usd&category=solana-ecosystem&order=market_cap_desc&per_page=250&page=1&sparkline=true&price_change_percentage=24h,7d`,
+    300
+  );
+  const out: Record<string, number> = {};
+  for (const c of data ?? []) {
+    const r = radarExcludeReason(c);
+    if (r && r !== "no market cap") out[r] = (out[r] ?? 0) + 1;
+  }
+  return out;
 }
 
 /** Trending coins on CoinGecko right now. */

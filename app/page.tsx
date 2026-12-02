@@ -1,98 +1,262 @@
 import Link from "next/link";
-import { getSolanaTokens, getTrending, getSolPrice, getGlobal } from "@/lib/coingecko";
-import { getAnchors, getDevnetSlot, getMainnetStats, explorerTxUrl } from "@/lib/solana";
-import { fmtPrice, fmtUsd, fmtPct, pctClass, shortHash } from "@/lib/format";
-import Sparkline from "@/components/Sparkline";
+import {
+  getSolanaTokens,
+  getTrending,
+  getSolPrice,
+  getGlobal,
+  getFilteredOutCounts,
+} from "@/lib/coingecko";
+import { getAnchors, getMainnetStats, explorerTxUrl } from "@/lib/solana";
+import { getAnchorStatuses } from "@/lib/snapshots";
+import { fmtPrice, fmtUsd, fmtPct, pctClass, shortHash, fmtUtc } from "@/lib/format";
+import RadarTable, { type RadarRow } from "@/components/RadarTable";
+import TokenIcon from "@/components/TokenIcon";
 
 export const revalidate = 300;
 
+function downsample(a: number[] | undefined, step = 3): number[] {
+  if (!a) return [];
+  const out = a.filter((_, i) => i % step === 0);
+  if (a.length && out[out.length - 1] !== a[a.length - 1]) out.push(a[a.length - 1]);
+  return out;
+}
+
 export default async function Home() {
-  const [tokens, trending, sol, global, anchors, devnetSlot, mainnet] =
-    await Promise.all([
-      getSolanaTokens(50),
-      getTrending(),
-      getSolPrice(),
-      getGlobal(),
-      getAnchors(5),
-      getDevnetSlot(),
-      getMainnetStats(),
-    ]);
+  const [tokens, trending, sol, global, anchors, mainnet, filtered] = await Promise.all([
+    getSolanaTokens(50),
+    getTrending(),
+    getSolPrice(),
+    getGlobal(),
+    getAnchors(10),
+    getMainnetStats(),
+    getFilteredOutCounts(),
+  ]);
+  const statuses = await getAnchorStatuses(anchors);
+  const latest = statuses[0];
+  const verifiedCount = statuses.filter((s) => s.verified).length;
+
+  const rows: RadarRow[] = tokens.map((t) => ({
+    id: t.id,
+    symbol: t.symbol,
+    name: t.name,
+    image: t.image,
+    price: t.current_price,
+    ch24: t.price_change_percentage_24h,
+    ch7: t.price_change_percentage_7d_in_currency ?? null,
+    mcap: t.market_cap,
+    vol: t.total_volume,
+    spark: downsample(t.sparkline_in_7d?.price),
+  }));
 
   const totalMcap = tokens.reduce((s, t) => s + (t.market_cap ?? 0), 0);
-  const gainers = [...tokens]
-    .filter((t) => t.price_change_percentage_24h !== null)
-    .sort((a, b) => (b.price_change_percentage_24h ?? 0) - (a.price_change_percentage_24h ?? 0))
-    .slice(0, 3);
-  const latest = anchors[0];
+  const liquid = tokens.filter((t) => (t.total_volume ?? 0) >= 100_000 && t.price_change_percentage_24h !== null);
+  const byChange = [...liquid].sort(
+    (a, b) => (b.price_change_percentage_24h ?? 0) - (a.price_change_percentage_24h ?? 0)
+  );
+  const gainers = byChange.filter((t) => (t.price_change_percentage_24h ?? 0) > 0).slice(0, 3);
+  const losers = [...byChange].reverse().filter((t) => (t.price_change_percentage_24h ?? 0) < 0).slice(0, 3);
+  const radarIds = new Set(tokens.map((t) => t.id));
+  const updated = tokens.reduce((m, t) => (t.last_updated > m ? t.last_updated : m), "");
+  const filteredTotal = Object.values(filtered).reduce((a, b) => a + b, 0);
 
   return (
     <>
-      <section className="hero">
-        <h1>
-          Solana&apos;s long tail, <span className="grad">on one radar</span>
-        </h1>
-        <p>
-          SolScope tracks native Solana tokens with live CoinGecko data — prices, market caps,
-          momentum and trends — and anchors a daily snapshot of the top 20 on Solana devnet, so
-          anyone can verify exactly what the market looked like on a given day.
-        </p>
+      <section className="hero hero-grid">
+        <div>
+          <span className="eyebrow">CoinGecko API × Solana</span>
+          <h1>
+            Solana&apos;s long tail, <span className="grad">on one radar</span>
+          </h1>
+          <p>
+            Live CoinGecko data for real Solana projects — no stablecoins, no wrapped assets, no
+            SOL derivatives. Every day the top 20 is hashed and anchored on Solana devnet, so you
+            can verify what the market looked like.
+          </p>
+          <div className="cta">
+            <a href="#radar" className="btn primary big">
+              Open the radar ↓
+            </a>
+            <Link href="/proof" className="btn big">
+              Verify a snapshot →
+            </Link>
+          </div>
+        </div>
+
+        <aside className="proof-card" aria-label="Latest onchain proof">
+          <div className="proof-top">
+            <span className={`dot ${latest?.verified ? "ok" : ""}`} />
+            <span className="proof-title">
+              {latest?.verified ? "Latest snapshot verified" : "Latest onchain snapshot"}
+            </span>
+          </div>
+          {latest ? (
+            <>
+              <div className="proof-hash mono">{shortHash(latest.anchor.sha256)}</div>
+              <dl className="proof-meta">
+                <div>
+                  <dt>Date</dt>
+                  <dd>{latest.anchor.date}</dd>
+                </div>
+                <div>
+                  <dt>Tokens</dt>
+                  <dd>{latest.anchor.tokens}</dd>
+                </div>
+                <div>
+                  <dt>Devnet slot</dt>
+                  <dd className="mono">{latest.anchor.slot.toLocaleString()}</dd>
+                </div>
+              </dl>
+              <div className="proof-foot">
+                {latest.verified
+                  ? "Published data re-hashes to exactly the value written onchain."
+                  : "Hash read from Solana devnet."}
+              </div>
+              <div className="proof-actions">
+                <Link href="/proof" className="btn small primary">
+                  Verify in browser
+                </Link>
+                <a
+                  className="btn small"
+                  href={explorerTxUrl(latest.anchor.signature)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Explorer ↗
+                </a>
+              </div>
+            </>
+          ) : (
+            <p className="flat">Devnet anchors are loading. Try again in a moment.</p>
+          )}
+        </aside>
       </section>
 
       <div className="stats">
         <div className="stat">
-          <div className="label">SOL price (CoinGecko)</div>
+          <div className="label">SOL price</div>
           <div className="value">{sol ? fmtPrice(sol.price) : "—"}</div>
           <div className={`sub ${sol ? pctClass(sol.change24h) : ""}`}>
-            {sol ? `${fmtPct(sol.change24h)} in 24h` : "unavailable"}
+            {sol ? `${fmtPct(sol.change24h)} · 24h` : "unavailable"}
           </div>
         </div>
         <div className="stat">
-          <div className="label">Solana tokens tracked</div>
+          <div className="label">Long-tail tokens tracked</div>
           <div className="value">{tokens.length}</div>
           <div className="sub">{fmtUsd(totalMcap)} combined market cap</div>
         </div>
         <div className="stat">
           <div className="label">Global crypto market</div>
           <div className="value">{global ? fmtUsd(global.totalMarketCapUsd) : "—"}</div>
-          <div className="sub">
-            {global ? `BTC dominance ${global.btcDominance.toFixed(1)}% · ${global.activeCryptos.toLocaleString()} coins` : "unavailable"}
-          </div>
+          <div className="sub">{global ? `BTC dominance ${global.btcDominance.toFixed(1)}%` : "unavailable"}</div>
         </div>
         <div className="stat">
           <div className="label">Solana mainnet</div>
-          <div className="value">{mainnet ? "Healthy" : "—"}</div>
+          <div className="value">
+            <span className={`dot inline ${mainnet?.healthy ? "ok" : ""}`} />
+            {mainnet ? (mainnet.healthy ? "Healthy" : "Degraded") : "—"}
+          </div>
           <div className="sub">{mainnet ? `slot ${mainnet.slot.toLocaleString()}` : "unavailable"}</div>
         </div>
-        <div className="stat">
-          <div className="label">Latest onchain snapshot</div>
-          <div className="value">{latest ? latest.date : "—"}</div>
-          <div className="sub">
-            {latest ? (
-              <>
-                {latest.tokens} tokens ·{" "}
-                <a href={explorerTxUrl(latest.signature)} target="_blank" rel="noreferrer">
-                  view on Explorer
-                </a>
-              </>
-            ) : (
-              "devnet anchor pending"
-            )}
-          </div>
-        </div>
       </div>
+
+      <section className="section" id="radar">
+        <div className="section-head">
+          <h2>Solana long-tail radar</h2>
+          <span className="hint">
+            ranked by market cap · {updated ? `data from ${fmtUtc(updated)}` : "live"}
+          </span>
+        </div>
+        {rows.length > 0 ? (
+          <RadarTable rows={rows} />
+        ) : (
+          <p className="flat">
+            CoinGecko data is temporarily unavailable (free-tier rate limit). Please refresh in a
+            minute.
+          </p>
+        )}
+        <details className="rules">
+          <summary>
+            How the radar filters
+            {filteredTotal > 0 ? ` — ${filteredTotal} tokens from the Solana-ecosystem category excluded` : ""}
+          </summary>
+          <p>
+            CoinGecko&apos;s <code>solana-ecosystem</code> category is dominated by tokens that are
+            not independent Solana projects. SolScope removes stablecoins, wrapped or tokenized
+            assets (e.g. WSOL, PAXG, BTC wrappers), SOL liquid-staking derivatives, multi-chain
+            majors, tokens pegged near $1, and anything with under $25K daily volume. The same
+            rules ({" "}
+            <a
+              href="https://github.com/rjrajput-web3/solscope/blob/main/lib/filter.mjs"
+              target="_blank"
+              rel="noreferrer"
+            >
+              lib/filter.mjs
+            </a>
+            ) build the onchain snapshot.
+          </p>
+          {Object.keys(filtered).length > 0 && (
+            <div className="chips" style={{ marginTop: 8 }}>
+              {Object.entries(filtered)
+                .sort((a, b) => b[1] - a[1])
+                .map(([reason, n]) => (
+                  <span key={reason} className="chip static">
+                    {reason} · {n}
+                  </span>
+                ))}
+            </div>
+          )}
+        </details>
+      </section>
+
+      {(gainers.length > 0 || losers.length > 0) && (
+        <section className="section">
+          <div className="section-head">
+            <h2>Today&apos;s movers</h2>
+            <span className="hint">24h, tokens with at least $100K volume</span>
+          </div>
+          <div className="movers">
+            {[
+              { title: "Top gainers", list: gainers },
+              { title: "Top losers", list: losers },
+            ].map((col) => (
+              <div key={col.title} className="mover-col">
+                <h3>{col.title}</h3>
+                {col.list.length === 0 && <p className="flat">None right now.</p>}
+                {col.list.map((t) => (
+                  <Link key={t.id} href={`/token/${t.id}`} className="mover">
+                    <TokenIcon src={t.image} symbol={t.symbol} size={34} />
+                    <span className="mover-name">
+                      <strong>{t.symbol.toUpperCase()}</strong>
+                      <small>{t.name}</small>
+                    </span>
+                    <span className="mover-right">
+                      <span className="mono">{fmtPrice(t.current_price)}</span>
+                      <span className={`mono ${pctClass(t.price_change_percentage_24h)}`}>
+                        {fmtPct(t.price_change_percentage_24h)}
+                      </span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {trending.length > 0 && (
         <section className="section">
           <div className="section-head">
-            <h2>Trending on CoinGecko now</h2>
-            <span className="hint">most-searched coins across all chains</span>
+            <h2>Trending on CoinGecko</h2>
+            <span className="hint">
+              most-searched coins across all chains · <span className="sol-dot" /> = on the Solana radar
+            </span>
           </div>
           <div className="chips">
             {trending.map((c) => (
               <Link key={c.id} href={`/token/${c.id}`} className="chip">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.thumb} alt={c.symbol} width={22} height={22} />
+                <TokenIcon src={c.thumb} symbol={c.symbol} size={22} />
                 {c.symbol.toUpperCase()}
+                {radarIds.has(c.id) && <span className="sol-dot" title="On the Solana radar" />}
                 <span className={`chg ${pctClass(c.change24h)}`}>{fmtPct(c.change24h)}</span>
               </Link>
             ))}
@@ -102,104 +266,31 @@ export default async function Home() {
 
       <section className="section">
         <div className="section-head">
-          <h2>Solana long-tail radar</h2>
+          <h2>Anchored on Solana devnet</h2>
           <span className="hint">
-            native Solana projects by market cap · stablecoins &amp; wrapped assets filtered out ·
-            devnet slot {devnetSlot?.toLocaleString() ?? "—"}
+            {statuses.length > 0
+              ? `${statuses.length} anchors read from chain · ${verifiedCount} with published, verifiable data`
+              : "daily top-20 snapshots, hashed and written onchain"}
           </span>
         </div>
-        <div className="table-card">
-          <table className="tokens">
-            <thead>
-              <tr>
-                <th className="rank">#</th>
-                <th>Token</th>
-                <th>Price</th>
-                <th>24h</th>
-                <th className="hide-m">7d</th>
-                <th className="hide-m">Market cap</th>
-                <th className="hide-m">Volume 24h</th>
-                <th className="hide-m">Last 7 days</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tokens.map((t, i) => (
-                <tr key={t.id}>
-                  <td className="rank">{i + 1}</td>
-                  <td>
-                    <Link href={`/token/${t.id}`} className="token-cell">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={t.image} alt={t.symbol} width={28} height={28} />
-                      <span>
-                        <span className="sym">{t.symbol.toUpperCase()}</span>{" "}
-                        <span className="nm">{t.name}</span>
-                      </span>
-                    </Link>
-                  </td>
-                  <td className="mono">{fmtPrice(t.current_price)}</td>
-                  <td className={pctClass(t.price_change_percentage_24h)}>
-                    {fmtPct(t.price_change_percentage_24h)}
-                  </td>
-                  <td className={`hide-m ${pctClass(t.price_change_percentage_7d_in_currency)}`}>
-                    {fmtPct(t.price_change_percentage_7d_in_currency)}
-                  </td>
-                  <td className="hide-m mono">{fmtUsd(t.market_cap)}</td>
-                  <td className="hide-m mono">{fmtUsd(t.total_volume)}</td>
-                  <td className="hide-m">
-                    <Sparkline data={t.sparkline_in_7d?.price ?? []} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {tokens.length === 0 && (
-          <p className="flat" style={{ marginTop: 12 }}>
-            CoinGecko data is temporarily unavailable (free-tier rate limit). Please refresh in a
-            minute.
-          </p>
-        )}
-      </section>
-
-      <section className="section">
-        <div className="section-head">
-          <h2>Today&apos;s movers</h2>
-          <span className="hint">biggest 24h gainers among tracked Solana tokens</span>
-        </div>
-        <div className="grid">
-          {gainers.map((t) => (
-            <Link key={t.id} href={`/token/${t.id}`} className="card">
-              <h3>
-                {t.symbol.toUpperCase()} · {t.name}
-              </h3>
-              <div className="big">{fmtPrice(t.current_price)}</div>
-              <p>
-                <span className={pctClass(t.price_change_percentage_24h)}>
-                  {fmtPct(t.price_change_percentage_24h)}
-                </span>{" "}
-                in 24h · {fmtUsd(t.market_cap)} market cap
-              </p>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="section-head">
-          <h2>Anchored on Solana devnet</h2>
-          <span className="hint">daily top-20 snapshots, hashed and written onchain</span>
-        </div>
-        {anchors.length === 0 ? (
+        {statuses.length === 0 ? (
           <p className="flat">No anchors read from devnet yet.</p>
         ) : (
-          anchors.map((a) => (
+          statuses.map(({ anchor: a, verified }) => (
             <div key={a.signature} className="anchor-row">
               <span className="date">{a.date}</span>
               <span className="pill">{a.tokens} tokens</span>
               <span className="hash mono">sha256 {shortHash(a.sha256)}</span>
               <span className="pill purple">slot {a.slot.toLocaleString()}</span>
+              {verified ? (
+                <span className="pill">✓ verifiable</span>
+              ) : (
+                <span className="pill muted" title="Only the hash was kept for this early test anchor">
+                  hash only
+                </span>
+              )}
               <a
-                className="btn"
+                className="btn small"
                 href={explorerTxUrl(a.signature)}
                 target="_blank"
                 rel="noreferrer"

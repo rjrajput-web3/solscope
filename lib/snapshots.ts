@@ -1,0 +1,51 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import crypto from "node:crypto";
+import type { SnapshotFile, AnchorRecord } from "./types";
+
+/** Published snapshot files (public/snapshots/*.json), newest first. */
+export async function loadSnapshots(): Promise<SnapshotFile[]> {
+  try {
+    const dir = path.join(process.cwd(), "public", "snapshots");
+    const files = (await fs.readdir(dir)).filter((f) => f.endsWith(".json") && f !== "index.json");
+    const snaps: SnapshotFile[] = [];
+    for (const f of files) {
+      snaps.push(JSON.parse(await fs.readFile(path.join(dir, f), "utf8")) as SnapshotFile);
+    }
+    return snaps.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  } catch {
+    return [];
+  }
+}
+
+/** Same canonical payload + SHA-256 as scripts/anchor.mjs and the in-browser verifier. */
+export function snapshotHash(s: SnapshotFile): string {
+  const canonical = {
+    app: s.app,
+    version: s.version,
+    date: s.date,
+    timestamp: s.timestamp,
+    source: s.source,
+    tokens: s.tokens,
+  };
+  return crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+}
+
+export interface AnchorStatus {
+  anchor: AnchorRecord;
+  snapshot: SnapshotFile | null;
+  /** snapshot file exists AND its hash equals the hash written onchain */
+  verified: boolean;
+}
+
+/** Joins onchain anchors with published snapshot files and checks each hash. */
+export async function getAnchorStatuses(anchors: AnchorRecord[]): Promise<AnchorStatus[]> {
+  const snaps = await loadSnapshots();
+  const byTx = new Map(snaps.map((s) => [s.tx, s]));
+  const byHash = new Map(snaps.map((s) => [s.sha256, s]));
+  return anchors.map((anchor) => {
+    const snapshot = byTx.get(anchor.signature) ?? byHash.get(anchor.sha256) ?? null;
+    const verified = !!snapshot && snapshotHash(snapshot) === anchor.sha256;
+    return { anchor, snapshot, verified };
+  });
+}

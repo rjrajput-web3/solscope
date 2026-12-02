@@ -1,32 +1,15 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import { getAnchors, explorerTxUrl, explorerAddressUrl, ANCHOR_WALLET } from "@/lib/solana";
-import { fmtPrice, fmtUsd, fmtPct, pctClass, shortHash, shortSig } from "@/lib/format";
-import type { SnapshotFile } from "@/lib/types";
+import { getAnchorStatuses } from "@/lib/snapshots";
+import { fmtPrice, fmtUsd, fmtPct, pctClass, shortHash, shortSig, fmtUtc } from "@/lib/format";
 import VerifySnapshot from "@/components/VerifySnapshot";
+import CopyButton from "@/components/CopyButton";
 
 export const revalidate = 300;
 
-async function loadSnapshots(): Promise<SnapshotFile[]> {
-  try {
-    const dir = path.join(process.cwd(), "public", "snapshots");
-    const files = (await fs.readdir(dir)).filter(
-      (f) => f.endsWith(".json") && f !== "index.json"
-    );
-    const snaps: SnapshotFile[] = [];
-    for (const f of files) {
-      const raw = await fs.readFile(path.join(dir, f), "utf8");
-      snaps.push(JSON.parse(raw) as SnapshotFile);
-    }
-    return snaps.sort((a, b) => b.date.localeCompare(a.date));
-  } catch {
-    return [];
-  }
-}
-
 export default async function ProofPage() {
-  const [anchors, snapshots] = await Promise.all([getAnchors(20), loadSnapshots()]);
-  const byTx = new Map(snapshots.map((s) => [s.tx, s]));
+  const anchors = await getAnchors(20);
+  const statuses = await getAnchorStatuses(anchors);
+  const verifiable = statuses.filter((s) => s.verified).length;
 
   return (
     <>
@@ -58,21 +41,28 @@ export default async function ProofPage() {
       <section className="section">
         <div className="section-head">
           <h2>Anchors read live from devnet</h2>
-          <span className="hint">{anchors.length} snapshot anchor(s) found onchain</span>
+          <span className="hint">
+            {anchors.length} anchors found onchain · {verifiable} with published data that re-hashes to the onchain value
+          </span>
         </div>
         {anchors.length === 0 ? (
           <p className="flat">No anchors could be read from devnet right now.</p>
         ) : (
-          anchors.map((a) => {
-            const snap = byTx.get(a.signature);
+          statuses.map(({ anchor: a, snapshot: snap, verified }, idx) => {
             return (
               <div key={a.signature} style={{ marginBottom: 18 }}>
                 <div className="anchor-row">
                   <span className="date">{a.date}</span>
                   <span className="pill">{a.tokens} tokens</span>
                   <span className="hash mono">sha256 {shortHash(a.sha256)}</span>
+                  <CopyButton text={a.sha256} label="Copy hash" />
                   <span className="pill purple">slot {a.slot.toLocaleString()}</span>
                   <span className="hash mono">tx {shortSig(a.signature)}</span>
+                  {verified ? (
+                    <span className="pill">✓ verifiable</span>
+                  ) : (
+                    <span className="pill muted">hash only</span>
+                  )}
                   <a
                     className="btn"
                     href={explorerTxUrl(a.signature)}
@@ -84,7 +74,10 @@ export default async function ProofPage() {
                   </a>
                 </div>
                 {snap ? (
-                  <div className="verify-box">
+                  <details className="verify-box" open={idx === 0}>
+                    <summary style={{ cursor: "pointer", fontWeight: 700, marginBottom: 12 }}>
+                      Snapshot data · {snap.tokens.length} tokens · taken {fmtUtc(snap.timestamp)}
+                    </summary>
                     <div className="table-card" style={{ marginBottom: 14 }}>
                       <table className="tokens">
                         <thead>
@@ -121,11 +114,12 @@ export default async function ProofPage() {
                     <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 10 }}>
                       Snapshot taken {snap.timestamp} · source: {snap.source}
                     </div>
-                    <VerifySnapshot snapshot={snap} />
-                  </div>
+                    <VerifySnapshot snapshot={snap} onchainHash={a.sha256} />
+                  </details>
                 ) : (
-                  <p className="flat" style={{ fontSize: 13.5 }}>
-                    Snapshot data file for this anchor is not published yet.
+                  <p className="flat" style={{ fontSize: 13.5, margin: "6px 4px 0" }}>
+                    Hash-only anchor: this early test snapshot was written onchain but its data file
+                    was not kept, so it cannot be re-hashed. The latest anchors publish their data.
                   </p>
                 )}
               </div>
