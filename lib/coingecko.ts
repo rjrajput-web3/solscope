@@ -1,7 +1,10 @@
 import type { CoinMarket, TrendingCoin } from "./types";
 import { excludeReason, isLongTailSolana } from "./filter.mjs";
 
-const BASE = process.env.COINGECKO_BASE_URL || "https://api.coingecko.com/api/v3";
+const PRO = process.env.COINGECKO_PRO === "1";
+const BASE =
+  process.env.COINGECKO_BASE_URL ||
+  (PRO ? "https://pro-api.coingecko.com/api/v3" : "https://api.coingecko.com/api/v3");
 
 /** Why a coin is (or is not) on the radar. Shared with scripts/anchor.mjs. */
 export const radarExcludeReason = (c: CoinMarket): string | null => excludeReason(c);
@@ -10,7 +13,7 @@ export const isNativeSolanaToken = (c: CoinMarket): boolean => isLongTailSolana(
 function headers(): Record<string, string> {
   const h: Record<string, string> = { accept: "application/json" };
   const key = process.env.COINGECKO_API_KEY;
-  if (key) h["x-cg-demo-api-key"] = key;
+  if (key) h[PRO ? "x-cg-pro-api-key" : "x-cg-demo-api-key"] = key;
   return h;
 }
 

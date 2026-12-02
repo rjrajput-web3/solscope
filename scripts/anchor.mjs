@@ -13,7 +13,11 @@ const secret = JSON.parse(fs.readFileSync(KEYPAIR, 'utf8'));
 const kp = Keypair.fromSecretKey(Uint8Array.from(secret));
 const conn = new Connection('https://api.devnet.solana.com', 'confirmed');
 
-const res = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&category=solana-ecosystem&order=market_cap_desc&per_page=250&page=1&sparkline=false&price_change_percentage=24h,7d', { headers: { accept: 'application/json' } });
+const CG_PRO = process.env.COINGECKO_PRO === '1';
+const CG_BASE = process.env.COINGECKO_BASE_URL || (CG_PRO ? 'https://pro-api.coingecko.com/api/v3' : 'https://api.coingecko.com/api/v3');
+const cgHeaders = { accept: 'application/json' };
+if (process.env.COINGECKO_API_KEY) cgHeaders[CG_PRO ? 'x-cg-pro-api-key' : 'x-cg-demo-api-key'] = process.env.COINGECKO_API_KEY;
+const res = await fetch(`${CG_BASE}/coins/markets?vs_currency=usd&category=solana-ecosystem&order=market_cap_desc&per_page=250&page=1&sparkline=false&price_change_percentage=24h,7d`, { headers: cgHeaders });
 if (!res.ok) { console.error('CoinGecko HTTP', res.status); process.exit(1); }
 const coins = await res.json();
 const native = coins.filter(isLongTailSolana).slice(0, 20);
