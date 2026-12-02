@@ -1,5 +1,7 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { Connection, PublicKey } from "@solana/web3.js";
-import type { AnchorRecord } from "./types";
+import type { AnchorRecord, SnapshotIndexEntry } from "./types";
 
 /** Devnet wallet that anchors SolScope daily snapshots (public address only). */
 export const ANCHOR_WALLET = "HHH5rUzh5L1ZxsXE2HKL2iQzto9dxQKr8mg1XVCDrfvf";
@@ -17,11 +19,11 @@ function devnet(): Connection {
  * "SOLSCOPE v1 | 2026-12-02 | sha256:<hex> | tokens:20"
  */
 export async function getAnchors(limit = 20): Promise<AnchorRecord[]> {
+  let records: AnchorRecord[] = [];
   try {
     const conn = devnet();
     const wallet = new PublicKey(ANCHOR_WALLET);
     const sigs = await conn.getSignaturesForAddress(wallet, { limit });
-    const records: AnchorRecord[] = [];
     for (const s of sigs) {
       if (s.err) continue;
       const tx = await conn.getTransaction(s.signature, {
@@ -44,7 +46,32 @@ export async function getAnchors(limit = 20): Promise<AnchorRecord[]> {
         blockTime: s.blockTime ?? null,
       });
     }
-    return records;
+  } catch {
+    records = [];
+  }
+  // Live read stays primary; only fall back to the published index when the
+  // devnet RPC read came back empty (throttled/unreachable from the host).
+  if (records.length === 0) return getPublishedAnchors(limit);
+  return records;
+}
+
+/** Fallback anchors from public/snapshots/index.json (written by scripts/anchor.mjs). */
+async function getPublishedAnchors(limit: number): Promise<AnchorRecord[]> {
+  try {
+    const file = path.join(process.cwd(), "public", "snapshots", "index.json");
+    const entries = JSON.parse(await fs.readFile(file, "utf8")) as SnapshotIndexEntry[];
+    return [...entries]
+      .reverse()
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, limit)
+      .map((e) => ({
+        signature: e.tx,
+        slot: e.slot ?? 0,
+        date: e.date,
+        sha256: e.sha256,
+        tokens: e.tokens,
+        blockTime: null,
+      }));
   } catch {
     return [];
   }

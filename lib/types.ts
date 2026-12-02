@@ -49,6 +49,8 @@ export interface SnapshotIndexEntry {
   sha256: string;
   tx: string;
   tokens: number;
+  slot?: number;
+  file?: string;
 }
 
 export interface AnchorRecord {

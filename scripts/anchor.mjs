@@ -40,11 +40,12 @@ const tx = new Transaction().add(new TransactionInstruction({
 const sig = await conn.sendTransaction(tx, [kp]);
 console.log('tx', sig);
 let ok = false;
+let slot = 0;
 for (let i = 0; i < 40; i++) {
   await new Promise(r => setTimeout(r, 3000));
   const st = await conn.getSignatureStatus(sig, { searchTransactionHistory: true });
   if (st.value?.err) { console.error('tx error', JSON.stringify(st.value.err)); process.exit(1); }
-  if (st.value?.confirmationStatus) { ok = true; console.log('status', st.value.confirmationStatus, 'slot', st.value.slot); break; }
+  if (st.value?.confirmationStatus) { ok = true; slot = st.value.slot; console.log('status', st.value.confirmationStatus, 'slot', st.value.slot); break; }
 }
 if (!ok) { console.error('not confirmed; check manually', sig); process.exit(2); }
 console.log('EXPLORER https://explorer.solana.com/tx/' + sig + '?cluster=devnet');
@@ -54,7 +55,7 @@ fs.writeFileSync(path.join(SNAP_DIR, `${snapshot.date}-${stamp.slice(8)}.json`),
 let index = [];
 try { index = JSON.parse(fs.readFileSync(path.join(SNAP_DIR, 'index.json'), 'utf8')); } catch {}
 index = index.filter(e => e.tx !== sig);
-index.push({ date: snapshot.date, sha256: hash, tx: sig, tokens: snapshot.tokens.length });
+index.push({ date: snapshot.date, sha256: hash, tx: sig, tokens: snapshot.tokens.length, slot, file: `${snapshot.date}-${stamp.slice(8)}.json` });
 index.sort((a, b) => b.date.localeCompare(a.date));
 fs.writeFileSync(path.join(SNAP_DIR, 'index.json'), JSON.stringify(index, null, 2));
 console.log('saved; index total', index.length);

@@ -1,20 +1,34 @@
 [
   {
     "date": "2026-12-02",
+    "file": "2026-12-02.json",
     "sha256": "e9b0086deff9504ecf6aa62da5ca6d68439b9fa63dcde994838364af3001bb63",
-    "tx": "5nXy7TNdt6omaNg26yRNy32xM3ghAQY1x9eE492HrzpxrnqdkqrfWx88hFukuw46UsYPr4CaU9XXQVBv4wvpkSb3",
-    "tokens": 20
+    "slot": 528566481,
+    "tokens": 20,
+    "tx": "5nXy7TNdt6omaNg26yRNy32xM3ghAQY1x9eE492HrzpxrnqdkqrfWx88hFukuw46UsYPr4CaU9XXQVBv4wvpkSb3"
   },
   {
     "date": "2026-12-02",
+    "file": "2026-12-02-0844.json",
     "sha256": "8a20c03f9e51281aeefad50c87b2ca3a6956ce3a13f073afe1bae13d506b87bb",
-    "tx": "2HszvyAyVUtZo1DHjjxePAsC8MXJ34LcY5WpfqpSoVpjCXgs7XcKLRiyinsp33jtyG5c9vPJVQCHiQ3cDh5tuATP",
-    "tokens": 20
+    "slot": 528608633,
+    "tokens": 20,
+    "tx": "2HszvyAyVUtZo1DHjjxePAsC8MXJ34LcY5WpfqpSoVpjCXgs7XcKLRiyinsp33jtyG5c9vPJVQCHiQ3cDh5tuATP"
   },
   {
     "date": "2026-12-02",
+    "file": "2026-12-02-0859.json",
     "sha256": "27d3ee294930789cedddae4ffbe4ae389d4fed44e701d1131664f8429169399f",
-    "tx": "4J5D1E4Jy4FSfZQnoF7fa8iUFfZhuU3fzZ7Hx4dnJs4NFu3RP1Ao23r1unTrKJe5CpcGd7tsNoNygyyGEH6hiQQD",
-    "tokens": 20
+    "slot": 528612488,
+    "tokens": 20,
+    "tx": "4J5D1E4Jy4FSfZQnoF7fa8iUFfZhuU3fzZ7Hx4dnJs4NFu3RP1Ao23r1unTrKJe5CpcGd7tsNoNygyyGEH6hiQQD"
+  },
+  {
+    "date": "2026-12-02",
+    "sha256": "3575b59604e2b13581ff89f657486fdcbd56f32c742bc7534c5e9f549765b070",
+    "tx": "5UEqZhik8YFPyFG94XvpuV4HgjNLrouAFxdjYKkRnLf1NL63YTrpPANBhBvj8YrVaFBxULyK9Pzzbw5hqdAPRw42",
+    "tokens": 20,
+    "slot": 528614211,
+    "file": "2026-12-02-0906.json"
   }
 ]

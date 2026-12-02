@@ -1,0 +1,153 @@
+{
+  "app": "SolScope",
+  "version": 1,
+  "date": "2026-12-02",
+  "timestamp": "2026-12-02T09:06:28.116Z",
+  "source": "CoinGecko API /coins/markets?category=solana-ecosystem",
+  "tokens": [
+    {
+      "symbol": "PUMP",
+      "name": "Pump.fun",
+      "price_usd": 0.00292142,
+      "market_cap_usd": 1026548816,
+      "change_24h_pct": -0.05
+    },
+    {
+      "symbol": "JUP",
+      "name": "Jupiter",
+      "price_usd": 0.241492,
+      "market_cap_usd": 801599612,
+      "change_24h_pct": -2.4
+    },
+    {
+      "symbol": "RENDER",
+      "name": "Render",
+      "price_usd": 1.29,
+      "market_cap_usd": 717667914,
+      "change_24h_pct": -2.15
+    },
+    {
+      "symbol": "PYTH",
+      "name": "Pyth Network",
+      "price_usd": 0.050341,
+      "market_cap_usd": 396435242,
+      "change_24h_pct": 4.24
+    },
+    {
+      "symbol": "WLFI",
+      "name": "World Liberty Financial",
+      "price_usd": 0.01392094,
+      "market_cap_usd": 371313560,
+      "change_24h_pct": 2.4
+    },
+    {
+      "symbol": "RAY",
+      "name": "Raydium",
+      "price_usd": 1.36,
+      "market_cap_usd": 367741965,
+      "change_24h_pct": 1.35
+    },
+    {
+      "symbol": "PENGU",
+      "name": "Pudgy Penguins",
+      "price_usd": 0.00444534,
+      "market_cap_usd": 279435773,
+      "change_24h_pct": -1.27
+    },
+    {
+      "symbol": "GRASS",
+      "name": "Grass",
+      "price_usd": 0.37327,
+      "market_cap_usd": 273950638,
+      "change_24h_pct": -0.81
+    },
+    {
+      "symbol": "TRUMP",
+      "name": "Official Trump",
+      "price_usd": 0.804484,
+      "market_cap_usd": 236412257,
+      "change_24h_pct": 3.82
+    },
+    {
+      "symbol": "BP",
+      "name": "Backpack",
+      "price_usd": 0.798178,
+      "market_cap_usd": 199543113,
+      "change_24h_pct": 1.82
+    },
+    {
+      "symbol": "BONK",
+      "name": "Bonk",
+      "price_usd": 0.00000217,
+      "market_cap_usd": 191360374,
+      "change_24h_pct": -0.47
+    },
+    {
+      "symbol": "SOON",
+      "name": "SOON",
+      "price_usd": 0.26329,
+      "market_cap_usd": 171139216,
+      "change_24h_pct": -1.7
+    },
+    {
+      "symbol": "ZBCN",
+      "name": "Zebec Network",
+      "price_usd": 0.00159902,
+      "market_cap_usd": 159899835,
+      "change_24h_pct": -0.52
+    },
+    {
+      "symbol": "CARDS",
+      "name": "Collector Crypt",
+      "price_usd": 0.167466,
+      "market_cap_usd": 149125496,
+      "change_24h_pct": 1.12
+    },
+    {
+      "symbol": "GEOD",
+      "name": "Geodnet",
+      "price_usd": 0.195923,
+      "market_cap_usd": 147496284,
+      "change_24h_pct": -0.16
+    },
+    {
+      "symbol": "KMNO",
+      "name": "Kamino",
+      "price_usd": 0.02312787,
+      "market_cap_usd": 141539382,
+      "change_24h_pct": -2.94
+    },
+    {
+      "symbol": "WIF",
+      "name": "dogwifhat",
+      "price_usd": 0.136825,
+      "market_cap_usd": 136677637,
+      "change_24h_pct": -1.8
+    },
+    {
+      "symbol": "ZAMA",
+      "name": "Zama",
+      "price_usd": 0.053823,
+      "market_cap_usd": 136234943,
+      "change_24h_pct": -1.88
+    },
+    {
+      "symbol": "JTO",
+      "name": "Jito",
+      "price_usd": 0.231118,
+      "market_cap_usd": 127221067,
+      "change_24h_pct": -3.19
+    },
+    {
+      "symbol": "FLUID",
+      "name": "Fluid",
+      "price_usd": 1.52,
+      "market_cap_usd": 127130915,
+      "change_24h_pct": -6.07
+    }
+  ],
+  "sha256": "3575b59604e2b13581ff89f657486fdcbd56f32c742bc7534c5e9f549765b070",
+  "tx": "5UEqZhik8YFPyFG94XvpuV4HgjNLrouAFxdjYKkRnLf1NL63YTrpPANBhBvj8YrVaFBxULyK9Pzzbw5hqdAPRw42",
+  "cluster": "devnet",
+  "anchor_wallet": "HHH5rUzh5L1ZxsXE2HKL2iQzto9dxQKr8mg1XVCDrfvf"
+}
