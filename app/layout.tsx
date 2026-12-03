@@ -3,10 +3,27 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://solscope-rouge.vercel.app"),
   title: "SolScope — Solana Long-Tail Radar",
   description:
     "Discover Solana's long-tail tokens with live CoinGecko data, and verify daily market snapshots anchored on Solana devnet.",
   icons: { icon: "/logo.svg" },
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "SolScope — Solana Long-Tail Radar",
+    description:
+      "Discover Solana's long-tail tokens with live CoinGecko data, and verify daily market snapshots anchored on Solana devnet.",
+    url: "https://solscope-rouge.vercel.app",
+    siteName: "SolScope",
+    type: "website",
+    images: [{ url: "/logo.svg", width: 512, height: 512, alt: "SolScope logo" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "SolScope — Solana Long-Tail Radar",
+    description:
+      "Discover Solana's long-tail tokens with live CoinGecko data, and verify daily market snapshots anchored on Solana devnet.",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

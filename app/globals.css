@@ -55,6 +55,7 @@ a:hover { color: var(--accent2); }
 .nav a {
   padding: 7px 13px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--muted);
   border: 1px solid transparent;
+  min-height: 44px; display: inline-flex; align-items: center;
 }
 .nav a:hover { color: var(--text); border-color: var(--border); background: var(--card); }
 .nav a.active { color: var(--text); background: var(--card2); border-color: var(--border); }
