@@ -5,6 +5,7 @@ import VerifySnapshot from "@/components/VerifySnapshot";
 import CopyButton from "@/components/CopyButton";
 import HashVerifier, { type VerifierAnchor } from "@/components/HashVerifier";
 import AnchorTimeline from "@/components/AnchorTimeline";
+import { AnchorBeam } from "@/components/SceneFx";
 
 export const revalidate = 300;
 
@@ -62,6 +63,9 @@ export default async function ProofPage() {
           <h2>Anchor timeline</h2>
           <span className="hint">every anchor read from devnet, newest first — click to open on Solana Explorer</span>
         </div>
+        {statuses[0] && (
+          <AnchorBeam date={statuses[0].anchor.date} hashShort={shortHash(statuses[0].anchor.sha256)} slot={statuses[0].anchor.slot} />
+        )}
         <AnchorTimeline statuses={statuses} runLabels={runLabels} />
       </section>
 

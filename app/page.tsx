@@ -17,6 +17,7 @@ import { Tilt, Reveal } from "@/components/Fx";
 import Hero3D from "@/components/Hero3D";
 import HowItWorksFlow from "@/components/HowItWorksFlow";
 import AnchorTimeline from "@/components/AnchorTimeline";
+import { FilterScene, AnchorBeam, HashStream } from "@/components/SceneFx";
 
 export const revalidate = 300;
 
@@ -106,6 +107,7 @@ export default async function Home() {
 
         <Tilt>
         <aside className="proof-card" aria-label="Latest onchain proof">
+          {latest && <HashStream hash={latest.anchor.sha256} />}
           <div className="proof-top">
             <span className={`dot ${latest?.verified ? "ok" : ""}`} />
             <span className="proof-title">
@@ -216,6 +218,23 @@ export default async function Home() {
         </div>
         <HowItWorksFlow />
       </section>
+
+      {tokens.length > 0 && (
+        <section className="section" aria-label="Watch the filter work">
+          <div className="section-head">
+            <h2>Watch the filter work</h2>
+            <span className="hint">coins fly in by market cap · grey = excluded · sweep pings survivors · green glows, red dims</span>
+          </div>
+          <FilterScene
+            tokens={tokens.slice(0, 12).map((t) => ({
+              id: t.id, symbol: t.symbol, name: t.name, image: t.image,
+              ch24: t.price_change_percentage_24h,
+            }))}
+            excludedCount={filteredTotal}
+            keptCount={tokens.length}
+          />
+        </section>
+      )}
 
       <section className="section" id="radar">
         <div className="section-head">
@@ -383,6 +402,9 @@ export default async function Home() {
               : "daily top-20 snapshots, hashed and written onchain"}
           </span>
         </div>
+        {latest && (
+          <AnchorBeam date={latest.anchor.date} hashShort={shortHash(latest.anchor.sha256)} slot={latest.anchor.slot} />
+        )}
         <AnchorTimeline statuses={statuses} runLabels={runLabels} />
         <p style={{ marginTop: 12 }}>
           <Link href="/verify" className="btn primary">
