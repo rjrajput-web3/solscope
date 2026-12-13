@@ -9,7 +9,10 @@ import { useEffect, useRef } from "react";
  * scroll rotation. Falls back silently to the CSS hero background if
  * WebGL is unavailable; static single frame under reduced motion.
  */
-export default function Hero3D() {
+export type HeroLogo = { symbol: string; image: string };
+
+export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
+  const logosKey = logos.map((l) => l.symbol + "|" + l.image).join(",");
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -83,6 +86,27 @@ export default function Hero3D() {
         g.beginPath();
         g.arc(512, 512, 396, 0, Math.PI * 2);
         g.stroke();
+        // radar rings + sweep behind the mark
+        for (const r of [150, 240, 330]) {
+          g.strokeStyle = "rgba(20,241,149,0.28)";
+          g.lineWidth = 3;
+          g.beginPath();
+          g.arc(512, 512, r, 0, Math.PI * 2);
+          g.stroke();
+        }
+        g.strokeStyle = "rgba(255,255,255,0.16)";
+        g.beginPath();
+        g.moveTo(512, 92); g.lineTo(512, 932);
+        g.moveTo(92, 512); g.lineTo(932, 512);
+        g.stroke();
+        const sweep = g.createConicGradient(-0.6, 512, 512);
+        sweep.addColorStop(0, "rgba(20,241,149,0.35)");
+        sweep.addColorStop(0.12, "rgba(20,241,149,0)");
+        sweep.addColorStop(1, "rgba(20,241,149,0)");
+        g.fillStyle = sweep;
+        g.beginPath();
+        g.arc(512, 512, 396, 0, Math.PI * 2);
+        g.fill();
         // three slanted bars (Solana-flavoured mark)
         const bar = (y: number, flip: boolean) => {
           const bg = g.createLinearGradient(300, y, 730, y);
@@ -102,6 +126,10 @@ export default function Hero3D() {
         bar(330, false);
         bar(470, true);
         bar(610, false);
+        g.fillStyle = "rgba(255,255,255,0.92)";
+        g.font = "700 54px system-ui, sans-serif";
+        g.textAlign = "center";
+        g.fillText("S O L S C O P E", 512, 838);
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
@@ -155,42 +183,111 @@ export default function Hero3D() {
       );
       orbit.add(orbitRing);
       const sphereColors = [0x9945ff, 0x14f195, 0xffc857, 0x5eead4, 0xc9a5ff];
-      const spheres: { mesh: import("three").Mesh; angle: number; speed: number; r: number }[] = [];
-      for (let i = 0; i < 12; i++) {
-        const size = 0.09 + (i % 4) * 0.035;
-        const m = new THREE.Mesh(
+      const ringCss = ["#9945ff", "#14f195", "#ffc857", "#5eead4", "#c9a5ff"];
+
+      // Circular badge texture: dark disc, coloured ring, coin logo clipped
+      // inside (symbol letters until / unless the logo loads).
+      const badgeTextures: import("three").Texture[] = [];
+      const makeBadge = (logo: HeroLogo | undefined, ring: string) => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 256;
+        const g = c.getContext("2d")!;
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        badgeTextures.push(tex);
+        const draw = (img?: HTMLImageElement) => {
+          g.clearRect(0, 0, 256, 256);
+          const bg = g.createRadialGradient(96, 84, 16, 128, 128, 128);
+          bg.addColorStop(0, "#2b2350");
+          bg.addColorStop(1, "#0b0a1f");
+          g.fillStyle = bg;
+          g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fill();
+          g.save();
+          g.beginPath(); g.arc(128, 128, 104, 0, Math.PI * 2); g.clip();
+          if (img) {
+            g.fillStyle = "#ffffff";
+            g.fillRect(24, 24, 208, 208);
+            g.drawImage(img, 24, 24, 208, 208);
+          } else {
+            g.fillStyle = "#ffffff";
+            g.font = "800 62px system-ui, sans-serif";
+            g.textAlign = "center";
+            g.textBaseline = "middle";
+            g.fillText((logo?.symbol ?? "?").slice(0, 4).toUpperCase(), 128, 132);
+          }
+          g.restore();
+          g.strokeStyle = ring;
+          g.lineWidth = 13;
+          g.beginPath(); g.arc(128, 128, 117, 0, Math.PI * 2); g.stroke();
+          g.strokeStyle = "rgba(255,255,255,0.55)";
+          g.lineWidth = 3;
+          g.beginPath(); g.arc(128, 128, 104, 0, Math.PI * 2); g.stroke();
+          tex.needsUpdate = true;
+        };
+        draw();
+        if (logo?.image) {
+          // Bundled copy first (public/logos/<symbol>.png, instant + reliable);
+          // CoinGecko CDN (CORS-enabled) for any coin not bundled yet.
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => { if (!disposed) draw(img); };
+          img.onerror = () => {
+            if (disposed || img.dataset.fallback) return;
+            img.dataset.fallback = "1";
+            img.src = logo.image.replace("/large/", "/small/");
+          };
+          img.src = "/logos/" + logo.symbol.toLowerCase() + ".png";
+        }
+        return tex;
+      };
+
+      type OrbitItem = {
+        mesh: import("three").Group;
+        badge: import("three").Sprite;
+        size: number;
+        angle: number;
+        speed: number;
+        r: number;
+      };
+      const makeOrbitItem = (i: number, size: number) => {
+        const group = new THREE.Group();
+        const color = sphereColors[i % sphereColors.length];
+        const ball = new THREE.Mesh(
           new THREE.SphereGeometry(size, 32, 32),
           new THREE.MeshStandardMaterial({
-            color: sphereColors[i % sphereColors.length],
-            metalness: 0.85,
-            roughness: 0.18,
-            emissive: sphereColors[i % sphereColors.length],
-            emissiveIntensity: 0.35,
+            color, metalness: 0.85, roughness: 0.18,
+            emissive: color, emissiveIntensity: 0.35,
           })
         );
-        orbit.add(m);
-        spheres.push({ mesh: m, angle: (i / 12) * Math.PI * 2, speed: 0.25 + (i % 3) * 0.06, r: 2.45 });
+        group.add(ball);
+        const badge = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: makeBadge(logos[i], ringCss[i % ringCss.length]), transparent: true })
+        );
+        badge.scale.setScalar(size * 2.7);
+        group.add(badge);
+        return { group, badge };
+      };
+
+      const spheres: OrbitItem[] = [];
+      for (let i = 0; i < 12; i++) {
+        const size = 0.15 + (i % 4) * 0.03;
+        const m = makeOrbitItem(i, size);
+        orbit.add(m.group);
+        spheres.push({ mesh: m.group, badge: m.badge, size, angle: (i / 12) * Math.PI * 2, speed: 0.25 + (i % 3) * 0.06, r: 2.45 });
       }
       world.add(orbit);
 
-      // second, wider counter-orbit with a few bigger spheres
+      // second, wider counter-orbit with the next top coins, bigger badges
       const orbit2 = new THREE.Group();
       orbit2.rotation.x = 1.35;
       orbit2.rotation.y = 0.5;
-      const spheres2: typeof spheres = [];
+      const spheres2: OrbitItem[] = [];
       for (let i = 0; i < 6; i++) {
-        const m = new THREE.Mesh(
-          new THREE.SphereGeometry(0.13 + (i % 2) * 0.05, 32, 32),
-          new THREE.MeshStandardMaterial({
-            color: sphereColors[(i + 2) % sphereColors.length],
-            metalness: 0.9,
-            roughness: 0.15,
-            emissive: sphereColors[(i + 2) % sphereColors.length],
-            emissiveIntensity: 0.3,
-          })
-        );
-        orbit2.add(m);
-        spheres2.push({ mesh: m, angle: (i / 6) * Math.PI * 2, speed: -0.16, r: 3.15 });
+        const size = 0.2 + (i % 2) * 0.05;
+        const m = makeOrbitItem(12 + i, size);
+        orbit2.add(m.group);
+        spheres2.push({ mesh: m.group, badge: m.badge, size, angle: (i / 6) * Math.PI * 2, speed: -0.16, r: 3.15 });
       }
       world.add(orbit2);
 
@@ -263,6 +360,19 @@ export default function Hero3D() {
       );
       io.observe(host);
 
+      // Keep each logo badge just in front of its sphere, facing the camera,
+      // so the sphere never occludes the logo.
+      const tmpV = new THREE.Vector3();
+      const tmpD = new THREE.Vector3();
+      const placeBadge = (s: OrbitItem) => {
+        s.mesh.getWorldPosition(tmpV);
+        tmpD.copy(camera.position).sub(tmpV).normalize();
+        tmpV.addScaledVector(tmpD, s.size * 1.08);
+        const parent = s.mesh.parent;
+        if (parent) parent.worldToLocal(tmpV);
+        s.badge.position.copy(tmpV.sub(s.mesh.position));
+      };
+
       const clock = new THREE.Clock();
       const renderFrame = () => {
         const t = clock.getElapsedTime();
@@ -282,6 +392,8 @@ export default function Hero3D() {
           const a = s.angle + t * s.speed;
           s.mesh.position.set(Math.cos(a) * s.r, Math.sin(a) * s.r, 0);
         }
+        world.updateMatrixWorld(true);
+        for (const s of [...spheres, ...spheres2]) placeBadge(s);
         particles.rotation.y = t * 0.016;
         camera.position.x = mx * 0.55;
         camera.position.y = -my * 0.38;
@@ -295,6 +407,8 @@ export default function Hero3D() {
         for (const s of [...spheres, ...spheres2]) {
           s.mesh.position.set(Math.cos(s.angle) * s.r, Math.sin(s.angle) * s.r, 0);
         }
+        world.updateMatrixWorld(true);
+        for (const s of [...spheres, ...spheres2]) placeBadge(s);
         renderer.render(scene, camera);
         host.classList.add("on");
       } else {
@@ -316,10 +430,14 @@ export default function Hero3D() {
           const mesh = obj as import("three").Mesh;
           mesh.geometry?.dispose?.();
           const mat = mesh.material as import("three").Material | import("three").Material[] | undefined;
-          if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-          else mat?.dispose?.();
+          const mats = Array.isArray(mat) ? mat : mat ? [mat] : [];
+          mats.forEach((m) => {
+            (m as import("three").MeshStandardMaterial).map?.dispose?.();
+            m.dispose();
+          });
         });
         faceTex.dispose();
+        badgeTextures.forEach((t) => t.dispose());
         renderer.dispose();
         renderer.domElement.remove();
       };
@@ -329,7 +447,8 @@ export default function Hero3D() {
       disposed = true;
       cleanup();
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logosKey]);
 
   return <div ref={hostRef} className="hero-3d" aria-hidden="true" />;
 }

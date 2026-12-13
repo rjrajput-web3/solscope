@@ -78,7 +78,7 @@ export default async function Home() {
         </div>
       )}
       <section className="hero hero-grid">
-        <Hero3D />
+        <Hero3D logos={tokens.slice(0, 18).map((t) => ({ symbol: t.symbol, image: t.image }))} />
         <div className="hero-bg" aria-hidden="true">
                   </div>
         <div>
