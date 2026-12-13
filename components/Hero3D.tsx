@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { LOGO_DATA } from "./logoData";
 
 /**
  * Real WebGL hero scene (Three.js, lazily imported client-side only):
@@ -28,6 +29,28 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
       } catch {
         return; // CSS background stays as fallback
       }
+      if (disposed || !hostRef.current) return;
+
+      // Preload + decode every logo BEFORE the first frame so badges show
+      // the real logo image immediately, never a placeholder. Bundled
+      // data URIs need no network (slow mobile connections included);
+      // unknown coins fall back to the CoinGecko CDN with a timeout.
+      const logoImgs = new Map<string, HTMLImageElement>();
+      await Promise.race([
+        Promise.all(
+          logos.map(
+            (l) =>
+              new Promise<void>((resolve) => {
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.onload = () => { logoImgs.set(l.symbol.toLowerCase(), img); resolve(); };
+                img.onerror = () => resolve();
+                img.src = LOGO_DATA[l.symbol.toLowerCase()] ?? l.image.replace("/large/", "/small/");
+              })
+          )
+        ),
+        new Promise((r) => setTimeout(r, 2500)),
+      ]);
       if (disposed || !hostRef.current) return;
 
       let renderer: import("three").WebGLRenderer;
@@ -192,53 +215,38 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
         const c = document.createElement("canvas");
         c.width = c.height = 256;
         const g = c.getContext("2d")!;
+        const img = logo ? logoImgs.get(logo.symbol.toLowerCase()) : undefined;
+        const bg = g.createRadialGradient(96, 84, 16, 128, 128, 128);
+        bg.addColorStop(0, "#2b2350");
+        bg.addColorStop(1, "#0b0a1f");
+        g.fillStyle = bg;
+        g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fill();
+        g.save();
+        g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); g.clip();
+        if (img) {
+          // real coin logo, filling the badge (no name text, ever)
+          g.fillStyle = "#ffffff";
+          g.fillRect(8, 8, 240, 240);
+          g.drawImage(img, 8, 8, 240, 240);
+        } else {
+          // logo unavailable: plain gradient disc + ring only, no letters
+          const ph = g.createRadialGradient(96, 84, 10, 128, 128, 112);
+          ph.addColorStop(0, ring);
+          ph.addColorStop(1, "#14102e");
+          g.fillStyle = ph;
+          g.fillRect(8, 8, 240, 240);
+        }
+        g.restore();
+        g.strokeStyle = ring;
+        g.lineWidth = 13;
+        g.beginPath(); g.arc(128, 128, 117, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = "rgba(255,255,255,0.55)";
+        g.lineWidth = 3;
+        g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); g.stroke();
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
         badgeTextures.push(tex);
-        const draw = (img?: HTMLImageElement) => {
-          g.clearRect(0, 0, 256, 256);
-          const bg = g.createRadialGradient(96, 84, 16, 128, 128, 128);
-          bg.addColorStop(0, "#2b2350");
-          bg.addColorStop(1, "#0b0a1f");
-          g.fillStyle = bg;
-          g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fill();
-          g.save();
-          g.beginPath(); g.arc(128, 128, 104, 0, Math.PI * 2); g.clip();
-          if (img) {
-            g.fillStyle = "#ffffff";
-            g.fillRect(24, 24, 208, 208);
-            g.drawImage(img, 24, 24, 208, 208);
-          } else {
-            g.fillStyle = "#ffffff";
-            g.font = "800 62px system-ui, sans-serif";
-            g.textAlign = "center";
-            g.textBaseline = "middle";
-            g.fillText((logo?.symbol ?? "?").slice(0, 4).toUpperCase(), 128, 132);
-          }
-          g.restore();
-          g.strokeStyle = ring;
-          g.lineWidth = 13;
-          g.beginPath(); g.arc(128, 128, 117, 0, Math.PI * 2); g.stroke();
-          g.strokeStyle = "rgba(255,255,255,0.55)";
-          g.lineWidth = 3;
-          g.beginPath(); g.arc(128, 128, 104, 0, Math.PI * 2); g.stroke();
-          tex.needsUpdate = true;
-        };
-        draw();
-        if (logo?.image) {
-          // Bundled copy first (public/logos/<symbol>.png, instant + reliable);
-          // CoinGecko CDN (CORS-enabled) for any coin not bundled yet.
-          const img = new Image();
-          img.crossOrigin = "anonymous";
-          img.onload = () => { if (!disposed) draw(img); };
-          img.onerror = () => {
-            if (disposed || img.dataset.fallback) return;
-            img.dataset.fallback = "1";
-            img.src = logo.image.replace("/large/", "/small/");
-          };
-          img.src = "/logos/" + logo.symbol.toLowerCase() + ".png";
-        }
         return tex;
       };
 
@@ -274,7 +282,7 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
         const size = 0.15 + (i % 4) * 0.03;
         const m = makeOrbitItem(i, size);
         orbit.add(m.group);
-        spheres.push({ mesh: m.group, badge: m.badge, size, angle: (i / 12) * Math.PI * 2, speed: 0.25 + (i % 3) * 0.06, r: 2.45 });
+        spheres.push({ mesh: m.group, badge: m.badge, size, angle: (i / 12) * Math.PI * 2, speed: 0.45 + (i % 3) * 0.08, r: 2.45 });
       }
       world.add(orbit);
 
@@ -287,7 +295,7 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
         const size = 0.2 + (i % 2) * 0.05;
         const m = makeOrbitItem(12 + i, size);
         orbit2.add(m.group);
-        spheres2.push({ mesh: m.group, badge: m.badge, size, angle: (i / 6) * Math.PI * 2, speed: -0.16, r: 3.15 });
+        spheres2.push({ mesh: m.group, badge: m.badge, size, angle: (i / 6) * Math.PI * 2, speed: -0.3, r: 3.15 });
       }
       world.add(orbit2);
 
@@ -322,11 +330,13 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         if (w < 700) {
-          world.position.set(1.75, 1.75, 0);
-          world.scale.setScalar(0.55);
+          // narrow phone viewport: coin centred in the top area, fully
+          // inside the frame (x=1.75 pushed it half off-screen before)
+          world.position.set(0.55, 2.35, 0);
+          world.scale.setScalar(0.38);
         } else if (w < 1024) {
-          world.position.set(1.95, 0.5, 0);
-          world.scale.setScalar(0.88);
+          world.position.set(1.55, 0.5, 0);
+          world.scale.setScalar(0.82);
         } else {
           world.position.set(2.05, 0.4, 0);
           world.scale.setScalar(1.0);
@@ -356,7 +366,7 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
         (entries) => {
           visible = entries[0]?.isIntersecting ?? true;
         },
-        { threshold: 0.02 }
+        { threshold: 0 }
       );
       io.observe(host);
 
@@ -379,11 +389,11 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
         mx += (tx - mx) * 0.045;
         my += (ty - my) * 0.045;
         // coin: continuous 3D turn + gentle bob
-        coinGroup.rotation.y = 0.3 + Math.sin(t * 0.55) * 0.55 + scrollRot * 1.6;
+        coinGroup.rotation.y = t * 0.7 + scrollRot * 1.6;
         coinGroup.rotation.x = Math.sin(t * 0.4) * 0.14;
         coinGroup.position.y = Math.sin(t * 0.9) * 0.13;
-        orbit.rotation.z = t * 0.05;
-        orbit2.rotation.z = -t * 0.035;
+        orbit.rotation.z = t * 0.09;
+        orbit2.rotation.z = -t * 0.06;
         for (const s of spheres) {
           const a = s.angle + t * s.speed;
           s.mesh.position.set(Math.cos(a) * s.r, Math.sin(a) * s.r, 0);
