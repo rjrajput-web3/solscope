@@ -41,6 +41,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <nav className="nav">
               <Link href="/">Radar</Link>
               <Link href="/proof">Onchain Proof</Link>
+              <Link href="/verify">Verify</Link>
+              <Link href="/deck">Deck</Link>
+              <Link href="/diff">Diff</Link>
               <Link href="/how">How it works</Link>
             </nav>
           </div>
@@ -52,6 +55,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <a href="https://github.com/rjrajput-web3/solscope" target="_blank" rel="noreferrer">
                 GitHub
               </a>
+              <a href="/api/anchors">Anchors API</a>
+              <Link href="/filter">Filter</Link>
+              <Link href="/mainnet">Mainnet plan</Link>
+              <Link href="/threat-model">Threat model</Link>
               <span>Built for the Long Tail hackathon × Superteam</span>
             </div>
             <div>

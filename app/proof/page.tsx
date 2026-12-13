@@ -3,6 +3,8 @@ import { getAnchorStatuses, anchorRunLabels } from "@/lib/snapshots";
 import { fmtPrice, fmtUsd, fmtPct, pctClass, shortHash, shortSig, fmtUtc } from "@/lib/format";
 import VerifySnapshot from "@/components/VerifySnapshot";
 import CopyButton from "@/components/CopyButton";
+import HashVerifier, { type VerifierAnchor } from "@/components/HashVerifier";
+import AnchorTimeline from "@/components/AnchorTimeline";
 
 export const revalidate = 300;
 
@@ -11,6 +13,14 @@ export default async function ProofPage() {
   const statuses = await getAnchorStatuses(anchors);
   const verifiable = statuses.filter((s) => s.verified).length;
   const runLabels = anchorRunLabels(statuses);
+  const verifierAnchors: VerifierAnchor[] = statuses.map(({ anchor: a, snapshot }) => ({
+    label: runLabels.get(a.signature) ?? a.date,
+    date: a.date,
+    sha256: a.sha256,
+    signature: a.signature,
+    explorerUrl: explorerTxUrl(a.signature),
+    snapshotJson: snapshot ? JSON.stringify(snapshot, null, 2) : null,
+  }));
 
   return (
     <>
@@ -37,6 +47,22 @@ export default async function ProofPage() {
           </a>{" "}
           (Solana devnet)
         </p>
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <h2>Verify it yourself</h2>
+          <span className="hint">paste a snapshot, recompute SHA-256 in your browser, compare with the chain</span>
+        </div>
+        <HashVerifier anchors={verifierAnchors} />
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <h2>Anchor timeline</h2>
+          <span className="hint">every anchor read from devnet, newest first — click to open on Solana Explorer</span>
+        </div>
+        <AnchorTimeline statuses={statuses} runLabels={runLabels} />
       </section>
 
       <section className="section">

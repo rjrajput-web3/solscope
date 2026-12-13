@@ -7,8 +7,11 @@ import { LOGO_DATA } from "./logoData";
  * Real WebGL hero scene (Three.js, lazily imported client-side only):
  * a large glossy coin rotating in 3D, token spheres orbiting it on a
  * tilted ring, and a particle starfield for depth. Mouse parallax +
- * scroll rotation. Falls back silently to the CSS hero background if
- * WebGL is unavailable; static single frame under reduced motion.
+ * scroll rotation. A CSS coin fallback spins until the first WebGL frame
+ * renders (and returns if the GL context is lost). Under reduced motion
+ * the scene still turns, just slowly — many Android phones report
+ * prefers-reduced-motion (animations off / battery saver), and a frozen
+ * coin there reads as broken, not calm.
  */
 export type HeroLogo = { symbol: string; image: string };
 
@@ -332,8 +335,8 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
         if (w < 700) {
           // narrow phone viewport: coin centred in the top area, fully
           // inside the frame (x=1.75 pushed it half off-screen before)
-          world.position.set(0.55, 2.35, 0);
-          world.scale.setScalar(0.38);
+          world.position.set(1.45, 2.65, 0);
+          world.scale.setScalar(0.27);
         } else if (w < 1024) {
           world.position.set(1.55, 0.5, 0);
           world.scale.setScalar(0.82);
@@ -384,8 +387,12 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
       };
 
       const clock = new THREE.Clock();
+      let elapsed = 0;
+      let frames = 0;
+      const timeScale = reduced ? 0.3 : 1;
       const renderFrame = () => {
-        const t = clock.getElapsedTime();
+        elapsed += Math.min(clock.getDelta(), 0.1) * timeScale;
+        const t = elapsed;
         mx += (tx - mx) * 0.045;
         my += (ty - my) * 0.045;
         // coin: continuous 3D turn + gentle bob
@@ -411,29 +418,27 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
         renderer.render(scene, camera);
       };
 
-      if (reduced) {
-        // one static, good-looking frame
-        coinGroup.rotation.y = 0.55;
-        for (const s of [...spheres, ...spheres2]) {
-          s.mesh.position.set(Math.cos(s.angle) * s.r, Math.sin(s.angle) * s.r, 0);
+      const onContextLost = (e: Event) => {
+        e.preventDefault();
+        cancelAnimationFrame(raf);
+        host.classList.remove("on"); // CSS coin fallback takes over
+      };
+      renderer.domElement.addEventListener("webglcontextlost", onContextLost);
+      const loop = () => {
+        raf = requestAnimationFrame(loop);
+        if (visible && !document.hidden) {
+          renderFrame();
+          frames += 1;
+          if (frames === 2) host.classList.add("on");
         }
-        world.updateMatrixWorld(true);
-        for (const s of [...spheres, ...spheres2]) placeBadge(s);
-        renderer.render(scene, camera);
-        host.classList.add("on");
-      } else {
-        const loop = () => {
-          raf = requestAnimationFrame(loop);
-          if (visible && !document.hidden) renderFrame();
-        };
-        loop();
-        host.classList.add("on");
-      }
+      };
+      loop();
 
       cleanup = () => {
         cancelAnimationFrame(raf);
         ro.disconnect();
         io.disconnect();
+        renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
         window.removeEventListener("pointermove", onPointer);
         window.removeEventListener("scroll", onScroll);
         scene.traverse((obj) => {
@@ -460,5 +465,14 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logosKey]);
 
-  return <div ref={hostRef} className="hero-3d" aria-hidden="true" />;
+  return (
+    <div ref={hostRef} className="hero-3d" aria-hidden="true">
+      <div className="hero-fallback">
+        <div className="hero-fallback-orbit">
+          <span /><span /><span /><span /><span /><span />
+        </div>
+        <div className="hero-fallback-coin" />
+      </div>
+    </div>
+  );
 }

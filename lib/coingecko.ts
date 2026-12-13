@@ -1,5 +1,5 @@
 import type { CoinMarket, TrendingCoin } from "./types";
-import { excludeReason, isLongTailSolana } from "./filter.mjs";
+import { excludeReason, explainExclude, isLongTailSolana } from "./filter.mjs";
 
 const PRO = process.env.COINGECKO_PRO === "1";
 const BASE =
@@ -58,6 +58,52 @@ export async function getFilteredOutCounts(): Promise<Record<string, number>> {
     if (r && r !== "no market cap") out[r] = (out[r] ?? 0) + 1;
   }
   return out;
+}
+
+export interface ExcludedToken {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string;
+  price: number | null;
+  marketCap: number | null;
+  volume: number | null;
+  rule: string;
+  detail: string;
+}
+
+/** Every excluded token with the exact rule + values that excluded it. */
+export async function getExcludedTokens(): Promise<{
+  excluded: ExcludedToken[];
+  kept: number;
+  total: number;
+}> {
+  const data = await cg<CoinMarket[]>(
+    `/coins/markets?vs_currency=usd&category=solana-ecosystem&order=market_cap_desc&per_page=250&page=1&sparkline=true&price_change_percentage=24h,7d`,
+    300
+  );
+  const rows = data ?? [];
+  const excluded: ExcludedToken[] = [];
+  let kept = 0;
+  for (const c of rows) {
+    const why = explainExclude(c) as { rule: string; detail: string } | null;
+    if (!why) {
+      kept += 1;
+      continue;
+    }
+    excluded.push({
+      id: c.id,
+      symbol: c.symbol.toUpperCase(),
+      name: c.name,
+      image: c.image,
+      price: c.current_price,
+      marketCap: c.market_cap,
+      volume: c.total_volume,
+      rule: why.rule,
+      detail: why.detail,
+    });
+  }
+  return { excluded, kept, total: rows.length };
 }
 
 /** Trending coins on CoinGecko right now. */

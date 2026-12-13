@@ -20,7 +20,7 @@ export async function loadSnapshots(): Promise<SnapshotFile[]> {
 
 /** Same canonical payload + SHA-256 as scripts/anchor.mjs and the in-browser verifier. */
 export function snapshotHash(s: SnapshotFile): string {
-  const canonical = {
+  const canonical: Record<string, unknown> = {
     app: s.app,
     version: s.version,
     date: s.date,
@@ -28,6 +28,10 @@ export function snapshotHash(s: SnapshotFile): string {
     source: s.source,
     tokens: s.tokens,
   };
+  // Hash chain: snapshots anchored after 2026-12-13 carry the previous
+  // anchor's hash inside the hashed payload, so days cannot be reordered
+  // or silently dropped. Older snapshots have no prev field and hash as before.
+  if (s.prev_sha256) canonical.prev_sha256 = s.prev_sha256;
   return crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
 

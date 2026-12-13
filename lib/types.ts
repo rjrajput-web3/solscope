@@ -42,6 +42,8 @@ export interface SnapshotFile {
   tx: string;
   cluster: string;
   anchor_wallet: string;
+  /** Hash of the previous anchor (hash chain); absent on early snapshots. */
+  prev_sha256?: string;
 }
 
 export interface SnapshotIndexEntry {

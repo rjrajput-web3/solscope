@@ -24,7 +24,7 @@ export default function VerifySnapshot({
   async function verify() {
     setState("checking");
     try {
-      const canonical = {
+      const canonical: Record<string, unknown> = {
         app: snapshot.app,
         version: snapshot.version,
         date: snapshot.date,
@@ -32,6 +32,7 @@ export default function VerifySnapshot({
         source: snapshot.source,
         tokens: snapshot.tokens,
       };
+      if (snapshot.prev_sha256) canonical.prev_sha256 = snapshot.prev_sha256;
       const bytes = new TextEncoder().encode(JSON.stringify(canonical));
       const digest = await crypto.subtle.digest("SHA-256", bytes);
       const hex = Array.from(new Uint8Array(digest))

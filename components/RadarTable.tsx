@@ -19,10 +19,19 @@ export interface RadarRow {
   spark: number[];
 }
 
-type SortKey = "rank" | "price" | "ch24" | "ch7" | "mcap" | "vol";
+type SortKey = "rank" | "price" | "ch24" | "ch7" | "mcap" | "vol" | "liq";
+
+/** Liquidity health 0-100 from real data: 24h volume vs market cap + absolute volume. */
+export function liquidityScore(vol: number | null, mcap: number | null): number {
+  if (!vol || !mcap) return 0;
+  const turnover = vol / mcap; // 0.10 = 10% of mcap traded in a day
+  const turnoverPts = Math.min(60, turnover * 400); // 15% turnover = full 60
+  const volumePts = Math.min(40, Math.max(0, (Math.log10(vol) - 4) * 13.3)); // $10K=0, $10M=40
+  return Math.round(turnoverPts + volumePts);
+}
 type Filter = "all" | "gainers" | "losers" | "active";
 
-const PAGE = 25;
+const PAGE = 50; // full radar by default, no hidden half
 
 export default function RadarTable({ rows }: { rows: RadarRow[] }) {
   const [q, setQ] = useState("");
@@ -55,6 +64,7 @@ export default function RadarTable({ rows }: { rows: RadarRow[] }) {
         case "ch7": return r.ch7 ?? -Infinity;
         case "mcap": return r.mcap ?? -Infinity;
         case "vol": return r.vol ?? -Infinity;
+        case "liq": return liquidityScore(r.vol, r.mcap);
       }
     };
     const sorted = filter === "active" && sort.key === "rank" ? list : [...list].sort((a, b) => (val(a) - val(b)) * sort.dir);
@@ -125,6 +135,7 @@ export default function RadarTable({ rows }: { rows: RadarRow[] }) {
               {th("ch7", "7d", "hide-m")}
               {th("mcap", "Market cap")}
               {th("vol", "Volume 24h", "hide-m")}
+              {th("liq", "Liquidity", "hide-m")}
               <th>7-day trend</th>
             </tr>
           </thead>
@@ -146,6 +157,14 @@ export default function RadarTable({ rows }: { rows: RadarRow[] }) {
                 <td className={`mono hide-m ${pctClass(t.ch7)}`}>{fmtPct(t.ch7)}</td>
                 <td className="mono">{fmtUsd(t.mcap)}</td>
                 <td className="mono hide-m">{fmtUsd(t.vol)}</td>
+                <td className="hide-m">
+                  <span
+                    className={`liq-badge ${liquidityScore(t.vol, t.mcap) >= 60 ? "good" : liquidityScore(t.vol, t.mcap) >= 35 ? "mid" : "low"}`}
+                    title={`Liquidity health ${liquidityScore(t.vol, t.mcap)}/100 — from 24h volume vs market cap and absolute volume`}
+                  >
+                    {liquidityScore(t.vol, t.mcap)}
+                  </span>
+                </td>
                 <td>
                   <Sparkline data={t.spark} />
                 </td>
@@ -153,7 +172,7 @@ export default function RadarTable({ rows }: { rows: RadarRow[] }) {
             ))}
             {shown.length === 0 && (
               <tr>
-                <td colSpan={8} className="flat" style={{ padding: 24, textAlign: "center" }}>
+                <td colSpan={9} className="flat" style={{ padding: 24, textAlign: "center" }}>
                   No tokens match “{q}”.
                 </td>
               </tr>

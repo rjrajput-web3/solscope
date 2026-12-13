@@ -15,6 +15,8 @@ import Sparkline from "@/components/Sparkline";
 import CopyButton from "@/components/CopyButton";
 import { Tilt, Reveal } from "@/components/Fx";
 import Hero3D from "@/components/Hero3D";
+import HowItWorksFlow from "@/components/HowItWorksFlow";
+import AnchorTimeline from "@/components/AnchorTimeline";
 
 export const revalidate = 300;
 
@@ -96,7 +98,7 @@ export default async function Home() {
             <a href="#radar" className="btn primary big">
               Open the radar ↓
             </a>
-            <Link href="/proof" className="btn big">
+            <Link href="/verify" className="btn big">
               Verify a snapshot →
             </Link>
           </div>
@@ -207,6 +209,14 @@ export default async function Home() {
       </div>
       </Reveal>
 
+      <section className="section" aria-label="How SolScope works">
+        <div className="section-head">
+          <h2>How it works</h2>
+          <span className="hint">data → filter → rank → hash → anchor</span>
+        </div>
+        <HowItWorksFlow />
+      </section>
+
       <section className="section" id="radar">
         <div className="section-head">
           <h2>Solana long-tail radar</h2>
@@ -240,7 +250,10 @@ export default async function Home() {
             >
               lib/filter.mjs
             </a>
-            ) build the onchain snapshot.
+            ) build the onchain snapshot.{" "}
+            <Link href="/filter" style={{ color: "var(--accent2)" }}>
+              See every excluded token with its exact rule →
+            </Link>
           </p>
           {filteredEntries.length > 0 && (
             <div className="filter-bars" aria-label="Excluded tokens by reason">
@@ -309,6 +322,37 @@ export default async function Home() {
         </section>
       )}
 
+      {tokens.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2>Long-tail heatmap</h2>
+            <span className="hint">top 24 by market cap · colour = 24h change · bigger tile = bigger market cap</span>
+          </div>
+          <div className="heatmap">
+            {tokens.slice(0, 24).map((t, i) => {
+              const ch = t.price_change_percentage_24h ?? 0;
+              const intensity = Math.min(0.85, Math.abs(ch) / 12 + 0.15);
+              const bg = ch >= 0
+                ? `rgba(20,241,149,${intensity})`
+                : `rgba(255,92,122,${intensity})`;
+              return (
+                <Link
+                  key={t.id}
+                  href={`/token/${t.id}`}
+                  className={`heat-tile ${i < 3 ? "heat-big" : i < 8 ? "heat-mid" : ""}`}
+                  style={{ background: bg }}
+                  title={`${t.name} · ${fmtPrice(t.current_price)} · mcap ${fmtUsd(t.market_cap)}`}
+                >
+                  <strong>{t.symbol.toUpperCase()}</strong>
+                  <span className="mono">{fmtPct(t.price_change_percentage_24h)}</span>
+                  <small>{fmtUsd(t.market_cap)}</small>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {trending.length > 0 && (
         <section className="section">
           <div className="section-head">
@@ -339,36 +383,9 @@ export default async function Home() {
               : "daily top-20 snapshots, hashed and written onchain"}
           </span>
         </div>
-        {statuses.length === 0 ? (
-          <p className="flat">No anchors read from devnet yet.</p>
-        ) : (
-          statuses.map(({ anchor: a, verified }) => (
-            <div key={a.signature} className="anchor-row">
-              <span className="date">{runLabels.get(a.signature) ?? a.date}</span>
-              <span className="pill">{a.tokens} tokens</span>
-              <span className="hash mono">sha256 {shortHash(a.sha256)}</span>
-              <span className="pill purple">slot {a.slot.toLocaleString()}</span>
-              {verified ? (
-                <span className="pill">✓ verifiable</span>
-              ) : (
-                <span className="pill muted" title="Only the hash was kept for this early test anchor">
-                  hash only
-                </span>
-              )}
-              <a
-                className="btn small"
-                href={explorerTxUrl(a.signature)}
-                target="_blank"
-                rel="noreferrer"
-                style={{ marginLeft: "auto" }}
-              >
-                Explorer ↗
-              </a>
-            </div>
-          ))
-        )}
+        <AnchorTimeline statuses={statuses} runLabels={runLabels} />
         <p style={{ marginTop: 12 }}>
-          <Link href="/proof" className="btn primary">
+          <Link href="/verify" className="btn primary">
             Verify a snapshot yourself →
           </Link>
         </p>

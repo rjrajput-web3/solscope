@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "verify": "node scripts/solscope.mjs verify"
   },
   "dependencies": {
     "@solana/web3.js": "^1.98.4",
@@ -20,5 +21,8 @@
     "@types/react-dom": "^19",
     "@types/three": "0.187.0",
     "typescript": "^5"
+  },
+  "bin": {
+    "solscope": "scripts/solscope.mjs"
   }
 }

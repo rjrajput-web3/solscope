@@ -2,16 +2,29 @@ import { Connection, Keypair, Transaction, TransactionInstruction, PublicKey } f
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
-
-const MEMO_PROGRAM_ID = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
 import { isLongTailSolana } from '../lib/filter.mjs';
+
+/**
+ * Daily snapshot anchor. Run by GitHub Actions cron (.github/workflows/
+ * daily-anchor.yml) and manually. Idempotent: if today is already anchored
+ * it exits 0 without a second transaction (FORCE=1 overrides).
+ * DRY_RUN=1 builds + hashes the snapshot and prints it, sending nothing.
+ * Keypair: DEVNET_KEYPAIR_JSON env (CI secret) or DEVNET_KEYPAIR file path.
+ */
+const MEMO_PROGRAM_ID = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
 const ROOT = process.env.HOME + '/workspace/long-tail';
 const SNAP_DIR = process.env.SNAP_DIR || new URL('../public/snapshots', import.meta.url).pathname;
-const KEYPAIR = process.env.DEVNET_KEYPAIR || path.join(ROOT, '.secrets/devnet-anchor.json');
+const DRY_RUN = process.env.DRY_RUN === '1';
+const today = new Date().toISOString().slice(0, 10);
 
-const secret = JSON.parse(fs.readFileSync(KEYPAIR, 'utf8'));
-const kp = Keypair.fromSecretKey(Uint8Array.from(secret));
-const conn = new Connection('https://api.devnet.solana.com', 'confirmed');
+let index = [];
+try { index = JSON.parse(fs.readFileSync(path.join(SNAP_DIR, 'index.json'), 'utf8')); } catch {}
+if (!DRY_RUN && process.env.FORCE !== '1' && index.some((e) => e.date === today)) {
+  console.log(`already anchored for ${today}; nothing to do`);
+  process.exit(0);
+}
+// Hash chain: previous anchor's hash goes inside the hashed payload.
+const prev = [...index].sort((a, b) => (b.slot ?? 0) - (a.slot ?? 0))[0];
 
 const CG_PRO = process.env.COINGECKO_PRO === '1';
 const CG_BASE = process.env.COINGECKO_BASE_URL || (CG_PRO ? 'https://pro-api.coingecko.com/api/v3' : 'https://api.coingecko.com/api/v3');
@@ -35,7 +48,21 @@ const snapshot = {
     change_24h_pct: Math.round((c.price_change_percentage_24h || 0) * 100) / 100,
   })),
 };
+if (prev?.sha256) snapshot.prev_sha256 = prev.sha256;
 const hash = crypto.createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
+console.log('snapshot', snapshot.date, 'tokens', snapshot.tokens.length, 'sha256', hash, 'prev', prev?.sha256 ?? 'none');
+if (DRY_RUN) {
+  console.log('DRY_RUN: no transaction sent, no files written');
+  console.log(JSON.stringify(snapshot, null, 2));
+  process.exit(0);
+}
+
+const secret = process.env.DEVNET_KEYPAIR_JSON
+  ? JSON.parse(process.env.DEVNET_KEYPAIR_JSON)
+  : JSON.parse(fs.readFileSync(process.env.DEVNET_KEYPAIR || path.join(ROOT, '.secrets/devnet-anchor.json'), 'utf8'));
+const kp = Keypair.fromSecretKey(Uint8Array.from(secret));
+const conn = new Connection(process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com', 'confirmed');
+
 const memo = `SOLSCOPE v1 | ${snapshot.date} | sha256:${hash} | tokens:${snapshot.tokens.length}`;
 const tx = new Transaction().add(new TransactionInstruction({
   keys: [{ pubkey: kp.publicKey, isSigner: true, isWritable: true }],
@@ -56,10 +83,8 @@ console.log('EXPLORER https://explorer.solana.com/tx/' + sig + '?cluster=devnet'
 fs.mkdirSync(SNAP_DIR, { recursive: true });
 const stamp = snapshot.timestamp.slice(0, 16).replace(/[-:T]/g, '');
 fs.writeFileSync(path.join(SNAP_DIR, `${snapshot.date}-${stamp.slice(8)}.json`), JSON.stringify({ ...snapshot, sha256: hash, tx: sig, cluster: 'devnet', anchor_wallet: kp.publicKey.toBase58() }, null, 2));
-let index = [];
-try { index = JSON.parse(fs.readFileSync(path.join(SNAP_DIR, 'index.json'), 'utf8')); } catch {}
 index = index.filter(e => e.tx !== sig);
 index.push({ date: snapshot.date, sha256: hash, tx: sig, tokens: snapshot.tokens.length, slot, file: `${snapshot.date}-${stamp.slice(8)}.json` });
-index.sort((a, b) => b.date.localeCompare(a.date));
+index.sort((a, b) => b.date.localeCompare(a.date) || (b.slot ?? 0) - (a.slot ?? 0));
 fs.writeFileSync(path.join(SNAP_DIR, 'index.json'), JSON.stringify(index, null, 2));
 console.log('saved; index total', index.length);
