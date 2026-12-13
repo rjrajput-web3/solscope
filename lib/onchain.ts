@@ -107,8 +107,15 @@ export async function getTokenIntel(
       const [mintInfo, largest] = await Promise.all([
         conn.getParsedAccountInfo(mint),
         Promise.race([
-          conn.getTokenLargestAccounts(mint).catch(() => null),
-          new Promise<null>((r) => setTimeout(() => r(null), 12_000)),
+          (async () => {
+            for (const url of MAINNET_RPCS) {
+              try {
+                return await new Connection(url, "confirmed").getTokenLargestAccounts(mint);
+              } catch { /* try next free RPC */ }
+            }
+            return null;
+          })(),
+          new Promise<null>((r) => setTimeout(() => r(null), 15_000)),
         ]),
       ]);
       const parsed = (mintInfo.value?.data as { parsed?: { info?: Record<string, unknown> } })?.parsed?.info ?? {};
