@@ -7,10 +7,12 @@ import {
   getFilteredOutCounts,
 } from "@/lib/coingecko";
 import { getAnchors, getMainnetStats, explorerTxUrl } from "@/lib/solana";
-import { getAnchorStatuses } from "@/lib/snapshots";
+import { getAnchorStatuses, anchorRunLabels } from "@/lib/snapshots";
 import { fmtPrice, fmtUsd, fmtPct, pctClass, shortHash, fmtUtc } from "@/lib/format";
 import RadarTable, { type RadarRow } from "@/components/RadarTable";
 import TokenIcon from "@/components/TokenIcon";
+import Sparkline from "@/components/Sparkline";
+import CopyButton from "@/components/CopyButton";
 
 export const revalidate = 300;
 
@@ -34,6 +36,7 @@ export default async function Home() {
   const statuses = await getAnchorStatuses(anchors);
   const latest = statuses[0];
   const verifiedCount = statuses.filter((s) => s.verified).length;
+  const runLabels = anchorRunLabels(statuses);
 
   const rows: RadarRow[] = tokens.map((t) => ({
     id: t.id,
@@ -58,9 +61,20 @@ export default async function Home() {
   const radarIds = new Set(tokens.map((t) => t.id));
   const updated = tokens.reduce((m, t) => (t.last_updated > m ? t.last_updated : m), "");
   const filteredTotal = Object.values(filtered).reduce((a, b) => a + b, 0);
+  const dataAgeMin = updated ? (Date.now() - Date.parse(updated)) / 60000 : Infinity;
+  const dataDelayed = rows.length === 0 || dataAgeMin > 30;
+  const filteredEntries = Object.entries(filtered).sort((a, b) => b[1] - a[1]);
+  const filteredMax = filteredEntries[0]?.[1] ?? 1;
+  const rankOf = new Map(tokens.map((t, i) => [t.id, i + 1]));
 
   return (
     <>
+      {dataDelayed && (
+        <div className="delayed-banner" role="status">
+          ⚠ CoinGecko data is delayed right now (rate limit). Showing the latest data we have —
+          prices may lag. Onchain proof below is unaffected.
+        </div>
+      )}
       <section className="hero hero-grid">
         <div>
           <span className="eyebrow">CoinGecko API × Solana</span>
@@ -72,6 +86,7 @@ export default async function Home() {
             SOL derivatives. Every day the top 20 is hashed and anchored on Solana devnet, so you
             can verify what the market looked like.
           </p>
+          <p className="hero-note">Top 20 are anchored daily; the full 50 are shown live below.</p>
           <div className="cta">
             <a href="#radar" className="btn primary big">
               Open the radar ↓
@@ -88,10 +103,14 @@ export default async function Home() {
             <span className="proof-title">
               {latest?.verified ? "Latest snapshot verified" : "Latest onchain snapshot"}
             </span>
+            {latest?.verified && <span className="pill">✓ Verified</span>}
           </div>
           {latest ? (
             <>
-              <div className="proof-hash mono">{shortHash(latest.anchor.sha256)}</div>
+              <div className="proof-hash-row">
+                <span className="proof-hash mono">{shortHash(latest.anchor.sha256)}</span>
+                <CopyButton text={latest.anchor.sha256} label="Copy hash" />
+              </div>
               <dl className="proof-meta">
                 <div>
                   <dt>Date</dt>
@@ -113,7 +132,7 @@ export default async function Home() {
               </div>
               <div className="proof-actions">
                 <Link href="/proof" className="btn small primary">
-                  Verify in browser
+                  Recompute hash in browser →
                 </Link>
                 <a
                   className="btn small"
@@ -142,7 +161,7 @@ export default async function Home() {
         <div className="stat">
           <div className="label">Long-tail tokens tracked</div>
           <div className="value">{tokens.length}</div>
-          <div className="sub">{fmtUsd(totalMcap)} combined market cap</div>
+          <div className="sub">{fmtUsd(totalMcap)} combined market cap · top 20 anchored daily</div>
         </div>
         <div className="stat">
           <div className="label">Global crypto market</div>
@@ -150,12 +169,15 @@ export default async function Home() {
           <div className="sub">{global ? `BTC dominance ${global.btcDominance.toFixed(1)}%` : "unavailable"}</div>
         </div>
         <div className="stat">
-          <div className="label">Solana mainnet</div>
+          <div className="label">Network status · Solana mainnet</div>
           <div className="value">
             <span className={`dot inline ${mainnet?.healthy ? "ok" : ""}`} />
             {mainnet ? (mainnet.healthy ? "Healthy" : "Degraded") : "—"}
           </div>
-          <div className="sub">{mainnet ? `slot ${mainnet.slot.toLocaleString()}` : "unavailable"}</div>
+          <div className="sub">
+            {mainnet ? `mainnet slot ${mainnet.slot.toLocaleString()}` : "unavailable"} · anchors
+            are on devnet
+          </div>
         </div>
       </div>
 
@@ -174,7 +196,7 @@ export default async function Home() {
             minute.
           </p>
         )}
-        <details className="rules">
+        <details className="rules" open>
           <summary>
             How the radar filters
             {filteredTotal > 0 ? ` — ${filteredTotal} tokens from the Solana-ecosystem category excluded` : ""}
@@ -194,15 +216,20 @@ export default async function Home() {
             </a>
             ) build the onchain snapshot.
           </p>
-          {Object.keys(filtered).length > 0 && (
-            <div className="chips" style={{ marginTop: 8 }}>
-              {Object.entries(filtered)
-                .sort((a, b) => b[1] - a[1])
-                .map(([reason, n]) => (
-                  <span key={reason} className="chip static">
-                    {reason} · {n}
+          {filteredEntries.length > 0 && (
+            <div className="filter-bars" aria-label="Excluded tokens by reason">
+              {filteredEntries.map(([reason, n]) => (
+                <div key={reason} className="filter-bar-row">
+                  <span className="filter-bar-label">{reason}</span>
+                  <span className="filter-bar-track">
+                    <span
+                      className="filter-bar-fill"
+                      style={{ width: `${Math.max(3, (n / filteredMax) * 100)}%` }}
+                    />
                   </span>
-                ))}
+                  <span className="filter-bar-count mono">{n}</span>
+                </div>
+              ))}
             </div>
           )}
         </details>
@@ -226,8 +253,21 @@ export default async function Home() {
                   <Link key={t.id} href={`/token/${t.id}`} className="mover">
                     <TokenIcon src={t.image} symbol={t.symbol} size={34} />
                     <span className="mover-name">
-                      <strong>{t.symbol.toUpperCase()}</strong>
+                      <strong>
+                        {t.symbol.toUpperCase()}{" "}
+                        <span className="rank-badge" title="Rank on the SolScope radar">
+                          #{rankOf.get(t.id)}
+                        </span>
+                        {t.market_cap_rank ? (
+                          <span className="rank-badge muted" title="Global market-cap rank">
+                            mcap #{t.market_cap_rank}
+                          </span>
+                        ) : null}
+                      </strong>
                       <small>{t.name}</small>
+                    </span>
+                    <span className="mover-spark">
+                      <Sparkline data={downsample(t.sparkline_in_7d?.price)} width={84} height={28} />
                     </span>
                     <span className="mover-right">
                       <span className="mono">{fmtPrice(t.current_price)}</span>
@@ -278,7 +318,7 @@ export default async function Home() {
         ) : (
           statuses.map(({ anchor: a, verified }) => (
             <div key={a.signature} className="anchor-row">
-              <span className="date">{a.date}</span>
+              <span className="date">{runLabels.get(a.signature) ?? a.date}</span>
               <span className="pill">{a.tokens} tokens</span>
               <span className="hash mono">sha256 {shortHash(a.sha256)}</span>
               <span className="pill purple">slot {a.slot.toLocaleString()}</span>

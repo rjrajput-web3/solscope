@@ -1,5 +1,5 @@
 import { getAnchors, explorerTxUrl, explorerAddressUrl, ANCHOR_WALLET } from "@/lib/solana";
-import { getAnchorStatuses } from "@/lib/snapshots";
+import { getAnchorStatuses, anchorRunLabels } from "@/lib/snapshots";
 import { fmtPrice, fmtUsd, fmtPct, pctClass, shortHash, shortSig, fmtUtc } from "@/lib/format";
 import VerifySnapshot from "@/components/VerifySnapshot";
 import CopyButton from "@/components/CopyButton";
@@ -10,6 +10,7 @@ export default async function ProofPage() {
   const anchors = await getAnchors(20);
   const statuses = await getAnchorStatuses(anchors);
   const verifiable = statuses.filter((s) => s.verified).length;
+  const runLabels = anchorRunLabels(statuses);
 
   return (
     <>
@@ -42,7 +43,8 @@ export default async function ProofPage() {
         <div className="section-head">
           <h2>Anchors read live from devnet</h2>
           <span className="hint">
-            {anchors.length} anchors found onchain · {verifiable} with published data that re-hashes to the onchain value
+            {anchors.length} anchors found onchain · {verifiable} with published data that re-hashes to the onchain value.
+            Multiple runs on one date are separate filter iterations, labelled by run and time.
           </span>
         </div>
         {anchors.length === 0 ? (
@@ -52,7 +54,7 @@ export default async function ProofPage() {
             return (
               <div key={a.signature} style={{ marginBottom: 18 }}>
                 <div className="anchor-row">
-                  <span className="date">{a.date}</span>
+                  <span className="date">{runLabels.get(a.signature) ?? a.date}</span>
                   <span className="pill">{a.tokens} tokens</span>
                   <span className="hash mono">sha256 {shortHash(a.sha256)}</span>
                   <CopyButton text={a.sha256} label="Copy hash" />

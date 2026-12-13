@@ -125,7 +125,7 @@ export default function RadarTable({ rows }: { rows: RadarRow[] }) {
               {th("ch7", "7d", "hide-m")}
               {th("mcap", "Market cap")}
               {th("vol", "Volume 24h", "hide-m")}
-              <th className="hide-m">7-day</th>
+              <th>7-day trend</th>
             </tr>
           </thead>
           <tbody>
@@ -146,7 +146,7 @@ export default function RadarTable({ rows }: { rows: RadarRow[] }) {
                 <td className={`mono hide-m ${pctClass(t.ch7)}`}>{fmtPct(t.ch7)}</td>
                 <td className="mono">{fmtUsd(t.mcap)}</td>
                 <td className="mono hide-m">{fmtUsd(t.vol)}</td>
-                <td className="hide-m">
+                <td>
                   <Sparkline data={t.spark} />
                 </td>
               </tr>

@@ -16,10 +16,9 @@ export const metadata: Metadata = {
     url: "https://solscope-rouge.vercel.app",
     siteName: "SolScope",
     type: "website",
-    images: [{ url: "/logo.svg", width: 512, height: 512, alt: "SolScope logo" }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "SolScope — Solana Long-Tail Radar",
     description:
       "Discover Solana's long-tail tokens with live CoinGecko data, and verify daily market snapshots anchored on Solana devnet.",
@@ -47,6 +46,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="wrap">{children}</main>
         <footer className="site-footer">
           <div className="wrap" style={{ paddingBottom: 0 }}>
+            <div className="footer-links">
+              <a href="https://github.com/rjrajput-web3/solscope" target="_blank" rel="noreferrer">
+                GitHub
+              </a>
+              <span>Built for the Long Tail hackathon × Superteam</span>
+            </div>
             <div>
               Market data powered by the{" "}
               <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">

@@ -49,3 +49,34 @@ export async function getAnchorStatuses(anchors: AnchorRecord[]): Promise<Anchor
     return { anchor, snapshot, verified };
   });
 }
+
+/**
+ * Human label per anchor, e.g. "run 2 of 4 on 2026-12-02 · 08:44 UTC".
+ * Several anchors can share one date (early filter iterations on 2026-12-02);
+ * the run number + time make clear they are separate runs, not duplicates.
+ */
+export function anchorRunLabels(statuses: AnchorStatus[]): Map<string, string> {
+  const timeOf = (s: AnchorStatus): number =>
+    s.snapshot ? Date.parse(s.snapshot.timestamp) : (s.anchor.blockTime ?? 0) * 1000;
+  const byDate = new Map<string, AnchorStatus[]>();
+  for (const s of statuses) {
+    const list = byDate.get(s.anchor.date) ?? [];
+    list.push(s);
+    byDate.set(s.anchor.date, list);
+  }
+  const labels = new Map<string, string>();
+  for (const [date, list] of byDate) {
+    const sorted = [...list].sort((a, b) => timeOf(a) - timeOf(b) || a.anchor.slot - b.anchor.slot);
+    sorted.forEach((s, i) => {
+      const t = timeOf(s);
+      const time = t
+        ? ` · ${new Date(t).toISOString().slice(11, 16)} UTC`
+        : "";
+      labels.set(
+        s.anchor.signature,
+        sorted.length > 1 ? `run ${i + 1} of ${sorted.length} on ${date}${time}` : `${date}${time}`
+      );
+    });
+  }
+  return labels;
+}
