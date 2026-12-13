@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
+import { CursorGlow } from "@/components/Fx";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://solscope-rouge.vercel.app"),
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <CursorGlow />
         <header className="site-header">
           <div className="header-inner">
             <Link href="/" className="brand">

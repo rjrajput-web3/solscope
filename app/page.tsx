@@ -13,6 +13,7 @@ import RadarTable, { type RadarRow } from "@/components/RadarTable";
 import TokenIcon from "@/components/TokenIcon";
 import Sparkline from "@/components/Sparkline";
 import CopyButton from "@/components/CopyButton";
+import { Tilt, Reveal } from "@/components/Fx";
 
 export const revalidate = 300;
 
@@ -76,6 +77,33 @@ export default async function Home() {
         </div>
       )}
       <section className="hero hero-grid">
+        <div className="hero-bg" aria-hidden="true">
+          {tokens.slice(0, 6).map((t, i) => {
+            const pos = [
+              { left: "44%", top: "6%", size: 54 },
+              { left: "56%", top: "58%", size: 40 },
+              { left: "2%", top: "72%", size: 44 },
+              { left: "90%", top: "66%", size: 48 },
+              { left: "38%", top: "84%", size: 34 },
+              { left: "94%", top: "8%", size: 36 },
+            ][i];
+            return (
+              <span
+                key={t.id}
+                className="orb"
+                style={{
+                  left: pos.left,
+                  top: pos.top,
+                  width: pos.size,
+                  height: pos.size,
+                  animationDelay: `${i * 1.1}s`,
+                }}
+              >
+                <TokenIcon src={t.image} symbol={t.symbol} size={pos.size - 6} />
+              </span>
+            );
+          })}
+        </div>
         <div>
           <span className="eyebrow">CoinGecko API × Solana</span>
           <h1>
@@ -97,6 +125,7 @@ export default async function Home() {
           </div>
         </div>
 
+        <Tilt>
         <aside className="proof-card" aria-label="Latest onchain proof">
           <div className="proof-top">
             <span className={`dot ${latest?.verified ? "ok" : ""}`} />
@@ -148,8 +177,27 @@ export default async function Home() {
             <p className="flat">Devnet anchors are loading. Try again in a moment.</p>
           )}
         </aside>
+        </Tilt>
       </section>
 
+      {tokens.length > 0 && (
+        <div className="ticker" aria-label="Live token prices">
+          <div className="ticker-track">
+            {[...tokens.slice(0, 20), ...tokens.slice(0, 20)].map((t, i) => (
+              <span key={`${t.id}-${i}`} className="ticker-item">
+                <TokenIcon src={t.image} symbol={t.symbol} size={20} />
+                {t.symbol.toUpperCase()}
+                <span className="mono">{fmtPrice(t.current_price)}</span>
+                <span className={`mono ${pctClass(t.price_change_percentage_24h)}`}>
+                  {fmtPct(t.price_change_percentage_24h)}
+                </span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <Reveal>
       <div className="stats">
         <div className="stat">
           <div className="label">SOL price</div>
@@ -180,6 +228,7 @@ export default async function Home() {
           </div>
         </div>
       </div>
+      </Reveal>
 
       <section className="section" id="radar">
         <div className="section-head">
