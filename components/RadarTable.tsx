@@ -145,7 +145,7 @@ export default function RadarTable({ rows }: { rows: RadarRow[] }) {
                 <td className="rank">{t.rank}</td>
                 <td>
                   <Link href={`/token/${t.id}`} className="token-cell">
-                    <TokenIcon src={t.image} symbol={t.symbol} />
+                    <TokenIcon src={t.image} symbol={t.symbol} size={38} />
                     <span>
                       <span className="sym">{t.symbol.toUpperCase()}</span>{" "}
                       <span className="nm">{t.name}</span>

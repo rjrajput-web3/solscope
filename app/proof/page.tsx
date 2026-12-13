@@ -3,6 +3,7 @@ import { getAnchorStatuses, anchorRunLabels } from "@/lib/snapshots";
 import { fmtPrice, fmtUsd, fmtPct, pctClass, shortHash, shortSig, fmtUtc } from "@/lib/format";
 import VerifySnapshot from "@/components/VerifySnapshot";
 import CopyButton from "@/components/CopyButton";
+import TokenIcon from "@/components/TokenIcon";
 import HashVerifier, { type VerifierAnchor } from "@/components/HashVerifier";
 import AnchorTimeline from "@/components/AnchorTimeline";
 import { AnchorBeam } from "@/components/SceneFx";
@@ -126,8 +127,9 @@ export default async function ProofPage() {
                             <tr key={t.symbol}>
                               <td className="rank">{i + 1}</td>
                               <td>
-                                <span className="sym" style={{ fontWeight: 800 }}>
-                                  {t.symbol}
+                                <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                                  <TokenIcon symbol={t.symbol} size={34} />
+                                  <span className="sym" style={{ fontWeight: 800 }}>{t.symbol}</span>
                                 </span>{" "}
                                 <span className="nm" style={{ color: "var(--muted)" }}>
                                   {t.name}

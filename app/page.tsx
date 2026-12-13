@@ -171,7 +171,7 @@ export default async function Home() {
           <div className="ticker-track">
             {[...tokens.slice(0, 20), ...tokens.slice(0, 20)].map((t, i) => (
               <span key={`${t.id}-${i}`} className="ticker-item">
-                <TokenIcon src={t.image} symbol={t.symbol} size={20} />
+                <TokenIcon src={t.image} symbol={t.symbol} size={26} />
                 {t.symbol.toUpperCase()}
                 <span className="mono">{fmtPrice(t.current_price)}</span>
                 <span className={`mono ${pctClass(t.price_change_percentage_24h)}`}>
@@ -314,7 +314,7 @@ export default async function Home() {
                 {col.list.length === 0 && <p className="flat">None right now.</p>}
                 {col.list.map((t, mi) => (
                   <Link key={t.id} href={`/token/${t.id}`} className="mover" style={{ "--i": mi } as CSSProperties}>
-                    <TokenIcon src={t.image} symbol={t.symbol} size={34} />
+                    <TokenIcon src={t.image} symbol={t.symbol} size={42} />
                     <span className="mover-name">
                       <strong>
                         {t.symbol.toUpperCase()}{" "}
@@ -379,6 +379,7 @@ export default async function Home() {
                   style={{ background: bg, "--i": i } as CSSProperties}
                   title={`${t.name} · ${fmtPrice(t.current_price)} · mcap ${fmtUsd(t.market_cap)}`}
                 >
+                  <TokenIcon src={t.image} symbol={t.symbol} size={34} />
                   <strong>{t.symbol.toUpperCase()}</strong>
                   <span className="mono">{fmtPct(t.price_change_percentage_24h)}</span>
                   <small>{fmtUsd(t.market_cap)}</small>
@@ -400,7 +401,7 @@ export default async function Home() {
           <div className="chips">
             {trending.map((c) => (
               <Link key={c.id} href={`/token/${c.id}`} className="chip">
-                <TokenIcon src={c.thumb} symbol={c.symbol} size={22} />
+                <TokenIcon src={c.thumb} symbol={c.symbol} size={28} />
                 {c.symbol.toUpperCase()}
                 {radarIds.has(c.id) && <span className="sol-dot" title="On the Solana radar" />}
                 <span className={`chg ${pctClass(c.change24h)}`}>{fmtPct(c.change24h)}</span>

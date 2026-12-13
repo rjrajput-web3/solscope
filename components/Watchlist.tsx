@@ -119,7 +119,7 @@ export default function WatchlistDashboard({ signals }: { signals: TokenSignal[]
               >
                 {on ? "★" : "☆"}
               </button>
-              <TokenIcon src={s.image} symbol={s.symbol} size={30} />
+              <TokenIcon src={s.image} symbol={s.symbol} size={36} />
               <Link href={`/token/${s.id}`} className="watch-name">
                 <strong>{s.symbol}</strong> <span className="flat">{s.name}</span>
               </Link>

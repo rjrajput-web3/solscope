@@ -2,6 +2,7 @@ import Link from "next/link";
 import { loadSnapshots } from "@/lib/snapshots";
 import { fmtPrice, fmtUsd, fmtPct, pctClass } from "@/lib/format";
 import type { SnapshotFile } from "@/lib/types";
+import TokenIcon from "@/components/TokenIcon";
 
 export const revalidate = 300;
 
@@ -106,7 +107,7 @@ export default async function DiffPage({
               <ul className="diff-list">
                 {entered.map((t) => (
                   <li key={t.symbol}>
-                    <strong>#{newRank.get(t.symbol)!.rank} {t.symbol}</strong> {t.name}
+                    <TokenIcon symbol={t.symbol} size={32} /> <strong>#{newRank.get(t.symbol)!.rank} {t.symbol}</strong> {t.name}
                     <small>
                       {fmtPrice(t.price_usd)} · mcap {fmtUsd(t.market_cap_usd)}
                     </small>
@@ -123,7 +124,7 @@ export default async function DiffPage({
               <ul className="diff-list">
                 {exited.map((t) => (
                   <li key={t.symbol}>
-                    <strong>was #{oldRank.get(t.symbol)!.rank} {t.symbol}</strong> {t.name}
+                    <TokenIcon symbol={t.symbol} size={32} /> <strong>was #{oldRank.get(t.symbol)!.rank} {t.symbol}</strong> {t.name}
                     <small>
                       {fmtPrice(t.price_usd)} · mcap {fmtUsd(t.market_cap_usd)} on {older.date}
                     </small>
@@ -157,7 +158,7 @@ export default async function DiffPage({
               {stayed.map((r) => (
                 <tr key={r.symbol}>
                   <td>
-                    <strong>{r.symbol}</strong>{" "}
+                    <span style={{display:"inline-flex",alignItems:"center",gap:10}}><TokenIcon symbol={r.symbol} size={32} /><strong>{r.symbol}</strong></span>{" "}
                     <span style={{ color: "var(--muted)" }}>{r.name}</span>
                   </td>
                   <td className="mono">#{r.from}</td>

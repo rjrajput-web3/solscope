@@ -265,7 +265,7 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
         const group = new THREE.Group();
         const color = sphereColors[i % sphereColors.length];
         const ball = new THREE.Mesh(
-          new THREE.SphereGeometry(size, 32, 32),
+          new THREE.SphereGeometry(size * 0.5, 32, 32),
           new THREE.MeshStandardMaterial({
             color, metalness: 0.85, roughness: 0.18,
             emissive: color, emissiveIntensity: 0.35,
@@ -275,7 +275,7 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
         const badge = new THREE.Sprite(
           new THREE.SpriteMaterial({ map: makeBadge(logos[i], ringCss[i % ringCss.length]), transparent: true })
         );
-        badge.scale.setScalar(size * 2.7);
+        badge.scale.setScalar(size * 3.8);
         group.add(badge);
         return { group, badge };
       };
@@ -335,14 +335,14 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
         if (w < 700) {
           // narrow phone viewport: coin centred in the top area, fully
           // inside the frame (x=1.75 pushed it half off-screen before)
-          world.position.set(1.45, 2.65, 0);
-          world.scale.setScalar(0.27);
+          world.position.set(1.05, 2.55, 0);
+          world.scale.setScalar(0.23);
         } else if (w < 1024) {
           world.position.set(1.55, 0.5, 0);
           world.scale.setScalar(0.82);
         } else {
-          world.position.set(2.05, 0.4, 0);
-          world.scale.setScalar(1.0);
+          world.position.set(1.7, 0.3, 0);
+          world.scale.setScalar(0.76);
         }
       };
       layout();

@@ -1,32 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { LOGO_DATA } from "./logoData";
 
 /**
- * Token logo with a graceful fallback: a coloured letter badge is always
- * rendered underneath, and the remote image fades in on top only if it loads.
- * (No more blank white circles when a logo host is slow or blocked.)
+ * Real coin logo everywhere. Bundled same-origin logo (public/logos)
+ * wins over the remote CoinGecko URL, loads eagerly, and the letter
+ * badge only appears if no real logo exists at all.
  */
 export default function TokenIcon({
   src,
   symbol,
-  size = 28,
+  size = 34,
 }: {
   src?: string | null;
   symbol: string;
   size?: number;
 }) {
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(!src);
-  const ref = useRef<HTMLImageElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (el?.complete) {
-      if (el.naturalWidth > 0) setLoaded(true);
-      else setFailed(true);
-    }
-  }, []);
+  const bundled = LOGO_DATA[symbol.toLowerCase()];
+  const [current, setCurrent] = useState<string | null>(bundled ?? src ?? null);
+  const [failed, setFailed] = useState(!bundled && !src);
 
   let h = 0;
   for (const ch of symbol) h = (h * 31 + ch.charCodeAt(0)) % 360;
@@ -38,22 +31,25 @@ export default function TokenIcon({
         width: size,
         height: size,
         fontSize: Math.round(size * 0.45),
-        background: `linear-gradient(135deg, hsl(${h} 65% 48%), hsl(${(h + 55) % 360} 65% 32%))`,
+        background: failed
+          ? `linear-gradient(135deg, hsl(${h} 65% 48%), hsl(${(h + 55) % 360} 65% 32%))`
+          : "#fff",
       }}
       aria-hidden="true"
     >
-      {!loaded && (symbol[0] ?? "?").toUpperCase()}
-      {src && !failed && (
+      {failed && (symbol[0] ?? "?").toUpperCase()}
+      {current && !failed && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          ref={ref}
-          src={src}
+          src={current}
           alt=""
-          loading="lazy"
+          loading="eager"
+          decoding="async"
           referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
-          style={{ opacity: loaded ? 1 : 0 }}
+          onError={() => {
+            if (src && current !== src) setCurrent(src);
+            else setFailed(true);
+          }}
         />
       )}
     </span>

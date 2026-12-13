@@ -63,7 +63,7 @@ export default async function FilterPage() {
             <div className="excluded-list">
               {tokens.map((t) => (
                 <div className="excluded-row" key={t.id}>
-                  <TokenIcon src={t.image} symbol={t.symbol} size={30} />
+                  <TokenIcon src={t.image} symbol={t.symbol} size={36} />
                   <span className="excluded-name">
                     <strong>{t.symbol}</strong> <span>{t.name}</span>
                     <small>

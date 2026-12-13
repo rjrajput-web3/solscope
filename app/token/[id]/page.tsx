@@ -63,7 +63,7 @@ export default async function TokenPage({
   return (
     <>
       <div className="detail-head">
-        <TokenIcon src={image.large || image.small} symbol={String(coin.symbol)} size={46} />
+        <TokenIcon src={image.large || image.small} symbol={String(coin.symbol)} size={56} />
         <h1>
           {String(coin.name)}{" "}
           <span style={{ color: "var(--muted)", fontSize: 20 }}>

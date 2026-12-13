@@ -30,7 +30,7 @@ export function IntelligenceSection({ signals }: { signals: TokenSignal[] }) {
             <h3>Strongest momentum <span className="tag-est">estimated signal</span></h3>
             {topMomentum.map((s, i) => (
               <Link key={s.id} href={`/token/${s.id}`} className="intel-row" style={{ "--i": i } as React.CSSProperties}>
-                <TokenIcon src={s.image} symbol={s.symbol} size={28} />
+                <TokenIcon src={s.image} symbol={s.symbol} size={40} />
                 <strong>{s.symbol}</strong>
                 <span className="mono">{fmtPrice(s.price)}</span>
                 <span className={`mono ${pctClass(s.ch24)}`}>{fmtPct(s.ch24)}</span>
@@ -52,7 +52,7 @@ export function IntelligenceSection({ signals }: { signals: TokenSignal[] }) {
             ) : (
               pumps.map((s, i) => (
                 <Link key={s.id} href={`/token/${s.id}`} className="intel-row pump-row" style={{ "--i": i } as React.CSSProperties}>
-                  <TokenIcon src={s.image} symbol={s.symbol} size={28} />
+                  <TokenIcon src={s.image} symbol={s.symbol} size={40} />
                   <strong>{s.symbol}</strong>
                   <span className="pump-why">{s.pumpReasons.join(" · ")}</span>
                 </Link>
@@ -83,7 +83,7 @@ export function ForensicSection({ signals }: { signals: TokenSignal[] }) {
           {riskiest.map((s, i) => (
             <article key={s.id} className="card forensic-card" style={{ "--i": i } as React.CSSProperties}>
               <header>
-                <TokenIcon src={s.image} symbol={s.symbol} size={34} />
+                <TokenIcon src={s.image} symbol={s.symbol} size={40} />
                 <div>
                   <strong>{s.symbol}</strong> <span className="flat">{s.name}</span>
                 </div>

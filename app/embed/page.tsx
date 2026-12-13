@@ -1,6 +1,7 @@
 import { getAnchors, explorerTxUrl } from "@/lib/solana";
 import { getAnchorStatuses } from "@/lib/snapshots";
 import { fmtPrice, fmtPct, pctClass, shortHash } from "@/lib/format";
+import TokenIcon from "@/components/TokenIcon";
 
 export const revalidate = 300;
 
@@ -27,7 +28,7 @@ export default async function EmbedPage() {
           <ol className="embed-list">
             {latest.snapshot.tokens.slice(0, 5).map((t, i) => (
               <li key={t.symbol}>
-                <span>#{i + 1} <strong>{t.symbol}</strong></span>
+                <span style={{display:"inline-flex",alignItems:"center",gap:8}}>#{i + 1} <TokenIcon symbol={t.symbol} size={28} /> <strong>{t.symbol}</strong></span>
                 <span className="mono">{fmtPrice(t.price_usd)}</span>
                 <span className={`mono ${pctClass(t.change_24h_pct)}`}>{fmtPct(t.change_24h_pct)}</span>
               </li>

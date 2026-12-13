@@ -4,6 +4,7 @@ import { loadSnapshots } from "@/lib/snapshots";
 import { explorerTxUrl } from "@/lib/solana";
 import { fmtPrice, fmtUsd, fmtPct, pctClass } from "@/lib/format";
 import CopyButton from "@/components/CopyButton";
+import TokenIcon from "@/components/TokenIcon";
 
 export const revalidate = 300;
 
@@ -65,6 +66,7 @@ export default async function CardPage({ params }: { params: Promise<{ date: str
             {snap.tokens.slice(0, 5).map((t, i) => (
               <li key={t.symbol}>
                 <span className="rank-badge">#{i + 1}</span>
+                <TokenIcon symbol={t.symbol} size={36} />
                 <strong>{t.symbol}</strong>
                 <span className="proof-share-name">{t.name}</span>
                 <span className="mono">{fmtPrice(t.price_usd)}</span>
