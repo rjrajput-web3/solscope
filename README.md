@@ -117,7 +117,7 @@ The script expects the keypair at `~/workspace/long-tail/.secrets/devnet-anchor.
 
 ## Daily anchoring cron
 
-`.github/workflows/daily-anchor.yml` runs `scripts/anchor.mjs` every day at 04:17 UTC on GitHub Actions (free for public repos), commits the published snapshot back to `public/snapshots/`, and the push redeploys the site. The script is idempotent — if today is already anchored it exits without a second transaction — and each new snapshot carries `prev_sha256`, the previous anchor's hash, inside its hashed payload (hash chain), so days cannot be reordered or silently dropped.
+The daily anchor runs `scripts/anchor.mjs` on GitHub Actions (free for public repos; workflow YAML is ready and the repo secrets are set — adding the workflow file needs a token with `workflow` scope, a one-time owner step in the GitHub UI), commits the published snapshot back to `public/snapshots/`, and the push redeploys the site. The script is idempotent — if today is already anchored it exits without a second transaction — and each new snapshot carries `prev_sha256`, the previous anchor's hash, inside its hashed payload (hash chain), so days cannot be reordered or silently dropped.
 
 Required repo secrets: `DEVNET_KEYPAIR_JSON` (the throwaway devnet anchor keypair as a JSON byte array) and optionally `COINGECKO_API_KEY`. Test locally without sending anything: `DRY_RUN=1 node scripts/anchor.mjs`.
 
