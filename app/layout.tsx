@@ -40,15 +40,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <img src="/logo.svg" alt="SolScope logo" width={34} height={34} />
               SolScope <span className="tag">SOLANA RADAR</span>
             </Link>
-            <nav className="nav">
-              <Link href="/">Radar</Link>
-              <Link href="/proof">Onchain Proof</Link>
+            <nav className="nav" aria-label="SolScope tabs">
+              <Link href="/">Home</Link>
+              <Link href="/radar">📡 Radar</Link>
+              <Link href="/safety">🛡️ Safety</Link>
+              <Link href="/whale">🐋 Whale</Link>
+              <Link href="/ai">🤖 AI Analysis</Link>
+              <Link href="/wallet">👛 Wallet</Link>
+              <Link href="/universe">🌌 3D Universe</Link>
+              <Link href="/proof">⛓️ Proof</Link>
               <Link href="/verify">Verify</Link>
-              <Link href="/deck">Deck</Link>
-              <Link href="/diff">Diff</Link>
               <Link href="/how">How it works</Link>
-              <Link href="/dashboard">Dashboard</Link>
-              <Link href="/report">Report</Link>
             </nav>
           </div>
         </header>
@@ -71,7 +73,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 aria-label="Rohit on X: @Cryptoworld_01"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"/></svg>
-                @Cryptoworld_01
               </a>
               <span>Built for the Long Tail hackathon × Superteam</span>
             </div>

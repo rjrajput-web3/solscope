@@ -469,7 +469,12 @@ export default function Hero3D({ logos = [] }: { logos?: HeroLogo[] }) {
     <div ref={hostRef} className="hero-3d" aria-hidden="true">
       <div className="hero-fallback">
         <div className="hero-fallback-orbit">
-          <span /><span /><span /><span /><span /><span />
+          {logos.slice(0, 6).map((l) => (
+            <span key={l.symbol}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={LOGO_DATA[l.symbol.toLowerCase()] ?? l.image} alt="" />
+            </span>
+          ))}
         </div>
         <div className="hero-fallback-coin" />
       </div>

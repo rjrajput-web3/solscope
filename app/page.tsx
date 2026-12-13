@@ -104,8 +104,8 @@ export default async function Home() {
           </p>
           <p className="hero-note">Top 20 are anchored daily; the full 50 are shown live below.</p>
           <div className="cta">
-            <a href="#radar" className="btn primary big">
-              Open the radar ↓
+            <a href="/radar" className="btn primary big">
+              Open the radar →
             </a>
             <Link href="/verify" className="btn big">
               Verify a snapshot →
@@ -219,15 +219,26 @@ export default async function Home() {
       </div>
       </Reveal>
 
-      {tokens.length > 0 && (
-        <section className="section" aria-label="Advanced 3D token universe">
-          <div className="section-head">
-            <h2>3D token universe</h2>
-            <span className="hint">every radar token as a real-logo node · drag to rotate · tap a coin to open it · green rim = up 24h, red = down</span>
-          </div>
-          <Universe3D tokens={tokens.slice(0, 36).map((t) => ({ id: t.id, symbol: t.symbol, name: t.name, image: t.image, ch24: t.price_change_percentage_24h, mcap: t.market_cap }))} />
-        </section>
-      )}
+
+      <section className="section" aria-label="Explore SolScope">
+        <div className="section-head"><h2>Explore</h2><span className="hint">every feature in its own tab</span></div>
+        <div className="feature-tabs">
+          {[
+            ["/radar","📡","Radar","50 live Solana tokens, movers and heatmap"],
+            ["/safety","🛡️","Safety","Mint and freeze authority, safety score"],
+            ["/whale","🐋","Whale","Biggest holders and large movements"],
+            ["/ai","🤖","AI Analysis","AI reads only the verified facts"],
+            ["/wallet","👛","Wallet","Monitor any wallet, live mainnet"],
+            ["/universe","🌌","3D Universe","Every token as a real-logo 3D node"],
+            ["/proof","⛓️","Proof","Daily snapshot hashed and anchored onchain"],
+          ].map(([href,icon,title,desc])=>(
+            <Link key={href} href={href} className="feature-tab">
+              <span className="feature-icon" aria-hidden="true">{icon}</span>
+              <strong>{title}</strong><small>{desc}</small><span className="feature-go">Open →</span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <section className="section" aria-label="How SolScope works">
         <div className="section-head">
@@ -237,253 +248,6 @@ export default async function Home() {
         <HowItWorksFlow />
       </section>
 
-      {tokens.length > 0 && (
-        <section className="section" aria-label="Watch the filter work">
-          <div className="section-head">
-            <h2>Watch the filter work</h2>
-            <span className="hint">all 50 coins fly in by market cap · grey = excluded · sweep pings survivors · green glows, red dims</span>
-          </div>
-          <FilterScene
-            tokens={tokens.slice(0, 50).map((t) => ({
-              id: t.id, symbol: t.symbol, name: t.name, image: t.image,
-              ch24: t.price_change_percentage_24h,
-            }))}
-            excludedCount={filteredTotal}
-            keptCount={tokens.length}
-          />
-        </section>
-      )}
-
-      <section className="section" id="radar">
-        <div className="section-head">
-          <h2>Solana long-tail radar</h2>
-          <span className="hint">
-            ranked by market cap · {updated ? `data from ${fmtUtc(updated)}` : "live"}
-          </span>
-        </div>
-        {rows.length > 0 ? (
-          <RadarTable rows={rows} />
-        ) : (
-          <p className="flat">
-            CoinGecko data is temporarily unavailable (free-tier rate limit). Please refresh in a
-            minute.
-          </p>
-        )}
-        <details className="rules" open>
-          <summary>
-            How the radar filters
-            {filteredTotal > 0 ? ` — ${filteredTotal} tokens from the Solana-ecosystem category excluded` : ""}
-          </summary>
-          <p>
-            CoinGecko&apos;s <code>solana-ecosystem</code> category is dominated by tokens that are
-            not independent Solana projects. SolScope removes stablecoins, wrapped or tokenized
-            assets (e.g. WSOL, PAXG, BTC wrappers), SOL liquid-staking derivatives, multi-chain
-            majors, tokens pegged near $1, and anything with under $25K daily volume. The same
-            rules ({" "}
-            <a
-              href="https://github.com/rjrajput-web3/solscope/blob/main/lib/filter.mjs"
-              target="_blank"
-              rel="noreferrer"
-            >
-              lib/filter.mjs
-            </a>
-            ) build the onchain snapshot.{" "}
-            <Link href="/filter" style={{ color: "var(--accent2)" }}>
-              See every excluded token with its exact rule →
-            </Link>
-          </p>
-          {filteredEntries.length > 0 && (
-            <InView><div className="filter-bars" aria-label="Excluded tokens by reason">
-              {filteredEntries.map(([reason, n], bi) => (
-                <div key={reason} className="filter-bar-row" style={{ "--i": bi } as CSSProperties}>
-                  <span className="filter-bar-label">{reason}</span>
-                  <span className="filter-bar-track">
-                    <span
-                      className="filter-bar-fill"
-                      style={{ "--w": `${Math.max(3, (n / filteredMax) * 100)}%` } as CSSProperties}
-                    />
-                  </span>
-                  <span className="filter-bar-count mono"><CountUp value={n} kind="int" /></span>
-                </div>
-              ))}
-            </div></InView>
-          )}
-        </details>
-      </section>
-
-      {(gainers.length > 0 || losers.length > 0) && (
-        <section className="section">
-          <div className="section-head">
-            <h2>Today&apos;s movers</h2>
-            <span className="hint">24h, tokens with at least $100K volume</span>
-          </div>
-          <InView><div className="movers">
-            {[
-              { title: "Top gainers", list: gainers },
-              { title: "Top losers", list: losers },
-            ].map((col) => (
-              <div key={col.title} className="mover-col">
-                <h3>{col.title}</h3>
-                {col.list.length === 0 && <p className="flat">None right now.</p>}
-                {col.list.map((t, mi) => (
-                  <Link key={t.id} href={`/token/${t.id}`} className="mover" style={{ "--i": mi } as CSSProperties}>
-                    <TokenIcon src={t.image} symbol={t.symbol} size={42} />
-                    <span className="mover-name">
-                      <strong>
-                        {t.symbol.toUpperCase()}{" "}
-                        <span className="rank-badge" title="Rank on the SolScope radar">
-                          #{rankOf.get(t.id)}
-                        </span>
-                        {t.market_cap_rank ? (
-                          <span className="rank-badge muted" title="Global market-cap rank">
-                            mcap #{t.market_cap_rank}
-                          </span>
-                        ) : null}
-                      </strong>
-                      <small>{t.name}</small>
-                    </span>
-                    <span className="mover-spark">
-                      <Sparkline data={downsample(t.sparkline_in_7d?.price)} width={84} height={28} />
-                    </span>
-                    <span className="mover-right">
-                      <span className="mono">{fmtPrice(t.current_price)}</span>
-                      <span className={`mono ${pctClass(t.price_change_percentage_24h)}`}>
-                        {fmtPct(t.price_change_percentage_24h)}
-                      </span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            ))}
-          </div></InView>
-        </section>
-      )}
-
-      {tokens.length > 0 && (
-        <TokenIntel tokens={tokens.slice(0, 12).map((t, i) => ({ id: t.id, symbol: t.symbol, name: t.name, image: t.image, price: t.current_price, ch24: t.price_change_percentage_24h, ch7: t.price_change_percentage_7d_in_currency ?? null, mcap: t.market_cap, vol: t.total_volume, risk: signals[i]?.risk ?? 0, momentum: signals[i]?.momentum ?? 0 }))} />
-      )}
-
-      <WalletMonitor />
-
-      {signals.length > 0 && <IntelligenceSection signals={signals} />}
-      {signals.length > 0 && <ForensicSection signals={signals} />}
-
-      <section className="section" aria-label="Blockchain universe: live transactions and wallet graph">
-        <div className="section-head">
-          <h2>Blockchain universe</h2>
-          <span className="hint">live transactions + wallet relationships · real on-chain data, network labelled</span>
-        </div>
-        <TxNetwork />
-        <WalletGraph />
-      </section>
-
-      {tokens.length > 0 && (
-        <section className="section">
-          <div className="section-head">
-            <h2>Long-tail heatmap</h2>
-            <span className="hint">top 24 by market cap · colour = 24h change · bigger tile = bigger market cap</span>
-          </div>
-          <InView><div className="heatmap">
-            {tokens.slice(0, 24).map((t, i) => {
-              const ch = t.price_change_percentage_24h ?? 0;
-              const intensity = Math.min(0.85, Math.abs(ch) / 12 + 0.15);
-              const bg = ch >= 0
-                ? `rgba(20,241,149,${intensity})`
-                : `rgba(255,92,122,${intensity})`;
-              return (
-                <Link
-                  key={t.id}
-                  href={`/token/${t.id}`}
-                  className={`heat-tile ${i < 3 ? "heat-big" : i < 8 ? "heat-mid" : ""}`}
-                  style={{ background: bg, "--i": i } as CSSProperties}
-                  title={`${t.name} · ${fmtPrice(t.current_price)} · mcap ${fmtUsd(t.market_cap)}`}
-                >
-                  <TokenIcon src={t.image} symbol={t.symbol} size={34} />
-                  <strong>{t.symbol.toUpperCase()}</strong>
-                  <span className="mono">{fmtPct(t.price_change_percentage_24h)}</span>
-                  <small>{fmtUsd(t.market_cap)}</small>
-                </Link>
-              );
-            })}
-          </div></InView>
-        </section>
-      )}
-
-      {trending.length > 0 && (
-        <section className="section">
-          <div className="section-head">
-            <h2>Trending on CoinGecko</h2>
-            <span className="hint">
-              most-searched coins across all chains · <span className="sol-dot" /> = on the Solana radar
-            </span>
-          </div>
-          <div className="chips">
-            {trending.map((c) => (
-              <Link key={c.id} href={`/token/${c.id}`} className="chip">
-                <TokenIcon src={c.thumb} symbol={c.symbol} size={28} />
-                {c.symbol.toUpperCase()}
-                {radarIds.has(c.id) && <span className="sol-dot" title="On the Solana radar" />}
-                <span className={`chg ${pctClass(c.change24h)}`}>{fmtPct(c.change24h)}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="section" aria-label="Historical performance from anchors">
-        <div className="section-head">
-          <h2>Historical performance</h2>
-          <span className="hint">from anchored snapshots — what was recorded, day by day</span>
-        </div>
-        <InView>
-          <div className="intel-grid">
-            <div className="card intel-card">
-              <h3>Anchor record <span className="tag-fact">verified fact</span></h3>
-              <p className="flat">
-                {statuses.length} anchors on Solana devnet · {verifiedCount} with published data
-                that re-hashes to the on-chain value
-                {statuses.length > 0
-                  ? ` · latest ${statuses[0].anchor.date}, earliest ${statuses[statuses.length - 1].anchor.date}`
-                  : ""}
-                . Each anchor freezes that day&apos;s top 20 so history cannot be quietly edited.
-              </p>
-              <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <Link href="/diff" className="btn">Day-to-day diff →</Link>
-                <Link href="/dashboard" className="btn primary">Your dashboard →</Link>
-                <Link href="/report" className="btn">Research report →</Link>
-              </p>
-            </div>
-            <div className="card intel-card">
-              <h3>How to read this</h3>
-              <p className="flat">
-                Verified facts come from CoinGecko and the chain. Momentum, risk and pump flags
-                are estimated signals from transparent formulas — useful for sorting attention,
-                never proof and never financial advice.
-              </p>
-            </div>
-          </div>
-        </InView>
-      </section>
-
-      <section className="section">
-        <div className="section-head">
-          <h2>Anchored on Solana devnet</h2>
-          <span className="hint">
-            {statuses.length > 0
-              ? `${statuses.length} anchors read from chain · ${verifiedCount} with published, verifiable data`
-              : "daily top-20 snapshots, hashed and written onchain"}
-          </span>
-        </div>
-        {latest && (
-          <AnchorBeam date={latest.anchor.date} hashShort={shortHash(latest.anchor.sha256)} slot={latest.anchor.slot} />
-        )}
-        <AnchorTimeline statuses={statuses} runLabels={runLabels} />
-        <p style={{ marginTop: 12 }}>
-          <Link href="/verify" className="btn primary">
-            Verify a snapshot yourself →
-          </Link>
-        </p>
-      </section>
     </>
   );
 }

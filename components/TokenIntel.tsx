@@ -40,7 +40,7 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
  * token's mint. AI text is generated only from the verified facts shown
  * and labelled; if the free AI route is down we say so.
  */
-export default function TokenIntel({ tokens }: { tokens: IntelToken[] }) {
+export default function TokenIntel({ tokens, mode = "all" }: { tokens: IntelToken[]; mode?: "all"|"safety"|"whale"|"ai" }) {
   const [sel, setSel] = useState(tokens[0]);
   const [intel, setIntel] = useState<Intel | null>(null);
   const [loading, setLoading] = useState(false);
@@ -108,7 +108,7 @@ export default function TokenIntel({ tokens }: { tokens: IntelToken[] }) {
   return (
     <section className="section" id="safety" aria-label="Token safety scanner, whale tracking and AI analysis">
       <div className="section-head">
-        <h2>Safety scanner · Whale tracking · AI analysis</h2>
+        <h2>{mode==="safety"?"🛡️ Token safety scanner":mode==="whale"?"🐋 Whale tracking":mode==="ai"?"🤖 AI token analysis":"Safety scanner · Whale tracking · AI analysis"}</h2>
         <span className="hint">real Solana mainnet data for the selected token · pick a token</span>
       </div>
       <div className="intel-picker" role="tablist" aria-label="Choose token">
@@ -127,9 +127,9 @@ export default function TokenIntel({ tokens }: { tokens: IntelToken[] }) {
       {loading && <p className="flat">Reading {sel?.symbol.toUpperCase()} mint, holders and recent whale moves from Solana mainnet…</p>}
       {intel?.error && <p className="flat">{intel.error}</p>}
 
-      {intel?.safety && (
+      {intel?.safety && mode!=="ai" && (
         <div className="intel-grid">
-          <div className="card intel-card">
+          {mode!=="whale" && (<div className="card intel-card">
             <h3>
               <TokenIcon src={sel.image} symbol={sel.symbol} size={34} /> {sel.symbol.toUpperCase()} safety{" "}
               <span className={`risk-badge ${intel.safety.score >= 80 ? "low" : intel.safety.score >= 55 ? "mid" : "high"}`}>
@@ -153,9 +153,9 @@ export default function TokenIntel({ tokens }: { tokens: IntelToken[] }) {
               ) : "—"}{" "}
               · read {intel.fetchedAt.slice(11, 19)} UTC from mainnet RPC. {intel.safety.note}
             </p>
-          </div>
+          </div>)}
 
-          <div className="card intel-card">
+          {mode!=="safety" && (<div className="card intel-card">
             <h3>🐋 Whale holders <span className="tag-fact">mainnet fact</span></h3>
             {(intel.holders ?? []).slice(0, 6).map((h) => (
               <div key={h.tokenAccount} className="whale-row">
@@ -194,11 +194,11 @@ export default function TokenIntel({ tokens }: { tokens: IntelToken[] }) {
                 ))}
               </>
             )}
-          </div>
+          </div>)}
         </div>
       )}
 
-      <div className="card intel-card ai-card">
+      {(mode==="all"||mode==="ai") && (<div className="card intel-card ai-card">
         <h3>🤖 AI token analysis <span className="tag-est">AI-generated, facts only</span></h3>
         {ai ? (
           <>
@@ -219,7 +219,7 @@ export default function TokenIntel({ tokens }: { tokens: IntelToken[] }) {
             </button>
           </>
         )}
-      </div>
+      </div>)}
     </section>
   );
 }
