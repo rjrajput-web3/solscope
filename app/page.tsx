@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import {
   getSolanaTokens,
   getTrending,
@@ -13,11 +14,14 @@ import RadarTable, { type RadarRow } from "@/components/RadarTable";
 import TokenIcon from "@/components/TokenIcon";
 import Sparkline from "@/components/Sparkline";
 import CopyButton from "@/components/CopyButton";
-import { Tilt, Reveal } from "@/components/Fx";
+import { Tilt, Reveal, InView, CountUp } from "@/components/Fx";
 import Hero3D from "@/components/Hero3D";
 import HowItWorksFlow from "@/components/HowItWorksFlow";
 import AnchorTimeline from "@/components/AnchorTimeline";
 import { FilterScene, AnchorBeam, HashStream } from "@/components/SceneFx";
+import { IntelligenceSection, ForensicSection } from "@/components/Analytics";
+import { TxNetwork, WalletGraph } from "@/components/LiveChain";
+import { analyzeAll } from "@/lib/analytics";
 
 export const revalidate = 300;
 
@@ -71,6 +75,7 @@ export default async function Home() {
   const filteredEntries = Object.entries(filtered).sort((a, b) => b[1] - a[1]);
   const filteredMax = filteredEntries[0]?.[1] ?? 1;
   const rankOf = new Map(tokens.map((t, i) => [t.id, i + 1]));
+  const signals = analyzeAll(tokens);
 
   return (
     <>
@@ -180,24 +185,24 @@ export default async function Home() {
 
       <Reveal>
       <div className="stats">
-        <div className="stat">
+        <Tilt max={6} className="stat-tilt"><div className="stat">
           <div className="label">SOL price</div>
-          <div className="value">{sol ? fmtPrice(sol.price) : "—"}</div>
+          <div className="value"><CountUp value={sol?.price} kind="price" /></div>
           <div className={`sub ${sol ? pctClass(sol.change24h) : ""}`}>
             {sol ? `${fmtPct(sol.change24h)} · 24h` : "unavailable"}
           </div>
-        </div>
-        <div className="stat">
+        </div></Tilt>
+        <Tilt max={6} className="stat-tilt"><div className="stat">
           <div className="label">Long-tail tokens tracked</div>
-          <div className="value">{tokens.length}</div>
+          <div className="value"><CountUp value={tokens.length} kind="int" /></div>
           <div className="sub">{fmtUsd(totalMcap)} combined market cap · top 20 anchored daily</div>
-        </div>
-        <div className="stat">
+        </div></Tilt>
+        <Tilt max={6} className="stat-tilt"><div className="stat">
           <div className="label">Global crypto market</div>
-          <div className="value">{global ? fmtUsd(global.totalMarketCapUsd) : "—"}</div>
+          <div className="value"><CountUp value={global?.totalMarketCapUsd} kind="usd" /></div>
           <div className="sub">{global ? `BTC dominance ${global.btcDominance.toFixed(1)}%` : "unavailable"}</div>
-        </div>
-        <div className="stat">
+        </div></Tilt>
+        <Tilt max={6} className="stat-tilt"><div className="stat">
           <div className="label">Network status · Solana mainnet</div>
           <div className="value">
             <span className={`dot inline ${mainnet?.healthy ? "ok" : ""}`} />
@@ -207,7 +212,7 @@ export default async function Home() {
             {mainnet ? `mainnet slot ${mainnet.slot.toLocaleString()}` : "unavailable"} · anchors
             are on devnet
           </div>
-        </div>
+        </div></Tilt>
       </div>
       </Reveal>
 
@@ -223,10 +228,10 @@ export default async function Home() {
         <section className="section" aria-label="Watch the filter work">
           <div className="section-head">
             <h2>Watch the filter work</h2>
-            <span className="hint">coins fly in by market cap · grey = excluded · sweep pings survivors · green glows, red dims</span>
+            <span className="hint">all 50 coins fly in by market cap · grey = excluded · sweep pings survivors · green glows, red dims</span>
           </div>
           <FilterScene
-            tokens={tokens.slice(0, 12).map((t) => ({
+            tokens={tokens.slice(0, 50).map((t) => ({
               id: t.id, symbol: t.symbol, name: t.name, image: t.image,
               ch24: t.price_change_percentage_24h,
             }))}
@@ -275,20 +280,20 @@ export default async function Home() {
             </Link>
           </p>
           {filteredEntries.length > 0 && (
-            <div className="filter-bars" aria-label="Excluded tokens by reason">
-              {filteredEntries.map(([reason, n]) => (
-                <div key={reason} className="filter-bar-row">
+            <InView><div className="filter-bars" aria-label="Excluded tokens by reason">
+              {filteredEntries.map(([reason, n], bi) => (
+                <div key={reason} className="filter-bar-row" style={{ "--i": bi } as CSSProperties}>
                   <span className="filter-bar-label">{reason}</span>
                   <span className="filter-bar-track">
                     <span
                       className="filter-bar-fill"
-                      style={{ width: `${Math.max(3, (n / filteredMax) * 100)}%` }}
+                      style={{ "--w": `${Math.max(3, (n / filteredMax) * 100)}%` } as CSSProperties}
                     />
                   </span>
-                  <span className="filter-bar-count mono">{n}</span>
+                  <span className="filter-bar-count mono"><CountUp value={n} kind="int" /></span>
                 </div>
               ))}
-            </div>
+            </div></InView>
           )}
         </details>
       </section>
@@ -299,7 +304,7 @@ export default async function Home() {
             <h2>Today&apos;s movers</h2>
             <span className="hint">24h, tokens with at least $100K volume</span>
           </div>
-          <div className="movers">
+          <InView><div className="movers">
             {[
               { title: "Top gainers", list: gainers },
               { title: "Top losers", list: losers },
@@ -307,8 +312,8 @@ export default async function Home() {
               <div key={col.title} className="mover-col">
                 <h3>{col.title}</h3>
                 {col.list.length === 0 && <p className="flat">None right now.</p>}
-                {col.list.map((t) => (
-                  <Link key={t.id} href={`/token/${t.id}`} className="mover">
+                {col.list.map((t, mi) => (
+                  <Link key={t.id} href={`/token/${t.id}`} className="mover" style={{ "--i": mi } as CSSProperties}>
                     <TokenIcon src={t.image} symbol={t.symbol} size={34} />
                     <span className="mover-name">
                       <strong>
@@ -337,9 +342,21 @@ export default async function Home() {
                 ))}
               </div>
             ))}
-          </div>
+          </div></InView>
         </section>
       )}
+
+      {signals.length > 0 && <IntelligenceSection signals={signals} />}
+      {signals.length > 0 && <ForensicSection signals={signals} />}
+
+      <section className="section" aria-label="Blockchain universe: live transactions and wallet graph">
+        <div className="section-head">
+          <h2>Blockchain universe</h2>
+          <span className="hint">live transactions + wallet relationships · real on-chain data, network labelled</span>
+        </div>
+        <TxNetwork />
+        <WalletGraph />
+      </section>
 
       {tokens.length > 0 && (
         <section className="section">
@@ -347,7 +364,7 @@ export default async function Home() {
             <h2>Long-tail heatmap</h2>
             <span className="hint">top 24 by market cap · colour = 24h change · bigger tile = bigger market cap</span>
           </div>
-          <div className="heatmap">
+          <InView><div className="heatmap">
             {tokens.slice(0, 24).map((t, i) => {
               const ch = t.price_change_percentage_24h ?? 0;
               const intensity = Math.min(0.85, Math.abs(ch) / 12 + 0.15);
@@ -359,7 +376,7 @@ export default async function Home() {
                   key={t.id}
                   href={`/token/${t.id}`}
                   className={`heat-tile ${i < 3 ? "heat-big" : i < 8 ? "heat-mid" : ""}`}
-                  style={{ background: bg }}
+                  style={{ background: bg, "--i": i } as CSSProperties}
                   title={`${t.name} · ${fmtPrice(t.current_price)} · mcap ${fmtUsd(t.market_cap)}`}
                 >
                   <strong>{t.symbol.toUpperCase()}</strong>
@@ -368,7 +385,7 @@ export default async function Home() {
                 </Link>
               );
             })}
-          </div>
+          </div></InView>
         </section>
       )}
 
@@ -392,6 +409,41 @@ export default async function Home() {
           </div>
         </section>
       )}
+
+      <section className="section" aria-label="Historical performance from anchors">
+        <div className="section-head">
+          <h2>Historical performance</h2>
+          <span className="hint">from anchored snapshots — what was recorded, day by day</span>
+        </div>
+        <InView>
+          <div className="intel-grid">
+            <div className="card intel-card">
+              <h3>Anchor record <span className="tag-fact">verified fact</span></h3>
+              <p className="flat">
+                {statuses.length} anchors on Solana devnet · {verifiedCount} with published data
+                that re-hashes to the on-chain value
+                {statuses.length > 0
+                  ? ` · latest ${statuses[0].anchor.date}, earliest ${statuses[statuses.length - 1].anchor.date}`
+                  : ""}
+                . Each anchor freezes that day&apos;s top 20 so history cannot be quietly edited.
+              </p>
+              <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                <Link href="/diff" className="btn">Day-to-day diff →</Link>
+                <Link href="/dashboard" className="btn primary">Your dashboard →</Link>
+                <Link href="/report" className="btn">Research report →</Link>
+              </p>
+            </div>
+            <div className="card intel-card">
+              <h3>How to read this</h3>
+              <p className="flat">
+                Verified facts come from CoinGecko and the chain. Momentum, risk and pump flags
+                are estimated signals from transparent formulas — useful for sorting attention,
+                never proof and never financial advice.
+              </p>
+            </div>
+          </div>
+        </InView>
+      </section>
 
       <section className="section">
         <div className="section-head">

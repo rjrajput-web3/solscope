@@ -140,8 +140,8 @@ export default function RadarTable({ rows }: { rows: RadarRow[] }) {
             </tr>
           </thead>
           <tbody>
-            {shown.map((t) => (
-              <tr key={t.id}>
+            {shown.map((t, ri) => (
+              <tr key={t.id} style={{ "--i": Math.min(ri, 24) } as React.CSSProperties}>
                 <td className="rank">{t.rank}</td>
                 <td>
                   <Link href={`/token/${t.id}`} className="token-cell">

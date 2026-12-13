@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import TokenIcon from "./TokenIcon";
+import { LOGO_DATA } from "./logoData";
 import { fmtPct } from "@/lib/format";
 
 export interface SceneToken {
@@ -29,12 +30,45 @@ export function FilterScene({
   excludedCount: number;
   keptCount: number;
 }) {
-  const dots = Math.min(48, Math.max(12, Math.round(excludedCount / 3)));
+  const dots = Math.min(36, Math.max(12, Math.round(excludedCount / 4)));
+  // All kept tokens (50) on four orbit rings, market-cap order inside-out:
+  // 6 + 10 + 14 + 20 = 50. Names only on the top 3; the rest show on hover.
+  const rings = [
+    { n: 6, rx: 15, ry: 16, size: 34 },
+    { n: 10, rx: 25, ry: 25, size: 30 },
+    { n: 14, rx: 35, ry: 34, size: 26 },
+    { n: 20, rx: 45, ry: 41, size: 22 },
+  ];
+  const placed: { t: SceneToken; i: number; ring: number; x: number; y: number; size: number }[] = [];
+  let idx = 0;
+  rings.forEach((r, ring) => {
+    for (let k = 0; k < r.n && idx < tokens.length; k++, idx++) {
+      const angle = (k / r.n) * Math.PI * 2 + ring * 0.42 - Math.PI / 2;
+      placed.push({
+        t: tokens[idx],
+        i: idx,
+        ring,
+        x: 50 + Math.cos(angle) * r.rx,
+        y: 46 + Math.sin(angle) * r.ry,
+        size: idx < 3 ? 44 : r.size,
+      });
+    }
+  });
+  // Any tokens beyond the ring capacity still render on the outer ring.
+  while (idx < tokens.length) {
+    const angle = (idx / Math.max(1, tokens.length)) * Math.PI * 2;
+    placed.push({ t: tokens[idx], i: idx, ring: 3, x: 50 + Math.cos(angle) * 45, y: 46 + Math.sin(angle) * 41, size: 22 });
+    idx++;
+  }
   return (
-    <div className="scene" aria-label="Animation: tokens fly in, excluded tokens fade out, radar sweep pings the survivors">
+    <div
+      className="scene scene-50"
+      data-coin-count={placed.length}
+      aria-label={`Animation: ${placed.length} native projects fly in by market cap, excluded tokens fade out, radar sweep pings the survivors`}
+    >
       <div className="scene-sweep" aria-hidden="true" />
       <div className="scene-rings" aria-hidden="true">
-        <span /><span /><span />
+        <span /><span /><span /><span />
       </div>
       {Array.from({ length: dots }).map((_, i) => (
         <span
@@ -43,36 +77,38 @@ export function FilterScene({
           aria-hidden="true"
           style={{
             left: `${(i * 37) % 94 + 3}%`,
-            top: `${(i * 53) % 82 + 8}%`,
-            animationDelay: `${1.6 + (i % 12) * 0.16}s`,
+            top: `${(i * 53) % 78 + 6}%`,
+            animationDelay: `${2.2 + (i % 12) * 0.16}s`,
           }}
         />
       ))}
-      {tokens.slice(0, 12).map((t, i) => {
-        const angle = (i / 12) * Math.PI * 2;
-        const x = 50 + Math.cos(angle) * 38;
-        const y = 50 + Math.sin(angle) * 36;
+      {placed.map(({ t, i, ring, x, y, size }) => {
         const up = (t.ch24 ?? 0) >= 0;
         return (
           <Link
             key={t.id}
             href={`/token/${t.id}`}
-            className={`scene-coin ${up ? "gain" : "lose"}`}
+            className={`scene-coin ring-${ring} ${up ? "gain" : "lose"}`}
             style={{
-              left: `${x}%`,
-              top: `${y}%`,
-              animationDelay: `${i * 0.22}s, ${i * 0.22 + 2.6}s`,
+              left: `${x.toFixed(2)}%`,
+              top: `${y.toFixed(2)}%`,
+              animationDelay: `${(i * 0.07).toFixed(2)}s, ${(i * 0.07 + 3.4).toFixed(2)}s`,
+              zIndex: 10 - ring,
             }}
-            title={`${t.name} · 24h ${fmtPct(t.ch24)}`}
+            title={`${t.name} (${t.symbol.toUpperCase()}) · #${i + 1} · 24h ${fmtPct(t.ch24)}`}
+            data-label={`${t.symbol.toUpperCase()} · ${fmtPct(t.ch24)}`}
+            aria-label={`${t.name}, rank ${i + 1} on the radar`}
           >
-            <TokenIcon src={t.image} symbol={t.symbol} size={i < 3 ? 46 : 36} />
-            <small>{t.symbol.toUpperCase()}</small>
-            <span className="scene-ping" style={{ animationDelay: `${2.6 + i * 0.5}s` }} aria-hidden="true" />
+            <TokenIcon src={LOGO_DATA[t.symbol.toLowerCase()] ?? t.image} symbol={t.symbol} size={size} />
+            {i < 3 && <small>{t.symbol.toUpperCase()}</small>}
+            {i < 12 && (
+              <span className="scene-ping" style={{ animationDelay: `${3.4 + i * 0.5}s` }} aria-hidden="true" />
+            )}
           </Link>
         );
       })}
       <div className="scene-caption">
-        <strong>{keptCount} native projects on the radar</strong>
+        <strong>{keptCount} native projects on the radar — all {placed.length} shown</strong>
         <span>{excludedCount} excluded tokens fade out — stablecoins, wrapped, illiquid</span>
       </div>
     </div>

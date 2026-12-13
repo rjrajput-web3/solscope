@@ -1,3 +1,4 @@
+import type React from "react";
 import { explorerTxUrl } from "@/lib/solana";
 import { shortHash, shortSig } from "@/lib/format";
 import type { AnchorStatus } from "@/lib/snapshots";
@@ -19,8 +20,8 @@ export default function AnchorTimeline({
   }
   return (
     <ol className="timeline" aria-label="Snapshot anchors on Solana devnet">
-      {statuses.map(({ anchor: a, verified }) => (
-        <li key={a.signature} className="timeline-item">
+      {statuses.map(({ anchor: a, verified }, ti) => (
+        <li key={a.signature} className="timeline-item" style={{ "--i": ti } as React.CSSProperties}>
           <span className={`timeline-dot ${verified ? "ok" : ""}`} aria-hidden="true" />
           <a
             className="timeline-card"
@@ -36,7 +37,7 @@ export default function AnchorTimeline({
               ) : (
                 <span className="pill muted">hash only</span>
               )}
-              <span className="timeline-open">Explorer ↗</span>
+              <span className="timeline-block" aria-hidden="true">▦</span><span className="timeline-open">Explorer ↗</span>
             </span>
             <span className="timeline-meta mono">
               sha256 {shortHash(a.sha256)} · {a.tokens} tokens · slot{" "}

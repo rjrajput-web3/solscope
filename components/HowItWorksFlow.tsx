@@ -1,3 +1,4 @@
+import type React from "react";
 const STEPS = [
   {
     n: "1",
@@ -29,9 +30,9 @@ const STEPS = [
 /** Animated 5-step pipeline. Pure CSS animation; respects prefers-reduced-motion. */
 export default function HowItWorksFlow() {
   return (
-    <ol className="flow" aria-label="How SolScope works, in five steps">
+    <ol className="flow flow-3d" aria-label="How SolScope works, in five steps">
       {STEPS.map((s, i) => (
-        <li key={s.n} className="flow-step" style={{ animationDelay: `${i * 0.55}s` }}>
+        <li key={s.n} className="flow-step" style={{ animationDelay: `${i * 0.55}s`, "--i": i } as React.CSSProperties}>
           <span className="flow-num" aria-hidden="true">
             {s.n}
           </span>

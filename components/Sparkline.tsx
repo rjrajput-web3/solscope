@@ -21,7 +21,7 @@ export default function Sparkline({
   const stroke = up ? "#14f195" : "#ff5c7a";
   return (
     <svg className="spark" width={width} height={height} style={{ width, height }} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-      <polyline points={points} fill="none" stroke={stroke} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline className="spark-line" pathLength={100} points={points} fill="none" stroke={stroke} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }

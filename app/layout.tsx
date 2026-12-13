@@ -47,6 +47,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/deck">Deck</Link>
               <Link href="/diff">Diff</Link>
               <Link href="/how">How it works</Link>
+              <Link href="/dashboard">Dashboard</Link>
+              <Link href="/report">Report</Link>
             </nav>
           </div>
         </header>
@@ -61,6 +63,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/filter">Filter</Link>
               <Link href="/mainnet">Mainnet plan</Link>
               <Link href="/threat-model">Threat model</Link>
+              <a
+                className="footer-x"
+                href="https://x.com/Cryptoworld_01"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Rohit on X: @Cryptoworld_01"
+              >
+                <span aria-hidden="true">𝕏</span> @Cryptoworld_01
+              </a>
               <span>Built for the Long Tail hackathon × Superteam</span>
             </div>
             <div>
