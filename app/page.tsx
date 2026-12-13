@@ -14,6 +14,7 @@ import TokenIcon from "@/components/TokenIcon";
 import Sparkline from "@/components/Sparkline";
 import CopyButton from "@/components/CopyButton";
 import { Tilt, Reveal } from "@/components/Fx";
+import Hero3D from "@/components/Hero3D";
 
 export const revalidate = 300;
 
@@ -77,33 +78,9 @@ export default async function Home() {
         </div>
       )}
       <section className="hero hero-grid">
+        <Hero3D />
         <div className="hero-bg" aria-hidden="true">
-          {tokens.slice(0, 6).map((t, i) => {
-            const pos = [
-              { left: "44%", top: "6%", size: 54 },
-              { left: "56%", top: "58%", size: 40 },
-              { left: "2%", top: "72%", size: 44 },
-              { left: "90%", top: "66%", size: 48 },
-              { left: "38%", top: "84%", size: 34 },
-              { left: "94%", top: "8%", size: 36 },
-            ][i];
-            return (
-              <span
-                key={t.id}
-                className="orb"
-                style={{
-                  left: pos.left,
-                  top: pos.top,
-                  width: pos.size,
-                  height: pos.size,
-                  animationDelay: `${i * 1.1}s`,
-                }}
-              >
-                <TokenIcon src={t.image} symbol={t.symbol} size={pos.size - 6} />
-              </span>
-            );
-          })}
-        </div>
+                  </div>
         <div>
           <span className="eyebrow">CoinGecko API × Solana</span>
           <h1>
