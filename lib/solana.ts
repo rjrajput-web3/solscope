@@ -29,12 +29,12 @@ export async function getAnchors(limit = 20): Promise<AnchorRecord[]> {
       const tx = await conn.getTransaction(s.signature, {
         maxSupportedTransactionVersion: 0,
       });
-      const memoLine = (tx?.meta?.logMessages ?? []).find((l) =>
-        l.includes("SOLSCOPE v1")
+      const memoLine = (tx?.meta?.logMessages ?? []).find(
+        (l) => l.includes("SOLSCOPE v1") || l.includes("SOLSCOPE v2")
       );
       if (!memoLine) continue;
       const m = memoLine.match(
-        /SOLSCOPE v1 \| (\d{4}-\d{2}-\d{2}) \| sha256:([0-9a-f]{64}) \| tokens:(\d+)/
+        /SOLSCOPE v[12] \| (\d{4}-\d{2}-\d{2}) \| sha256:([0-9a-f]{64}) \| tokens:(\d+)(?: \| data:(.+))?/
       );
       if (!m) continue;
       records.push({
@@ -44,6 +44,7 @@ export async function getAnchors(limit = 20): Promise<AnchorRecord[]> {
         sha256: m[2],
         tokens: Number(m[3]),
         blockTime: s.blockTime ?? null,
+        memoData: m[4]?.replace(/"$/, ""),
       });
     }
   } catch {

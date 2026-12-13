@@ -22,6 +22,9 @@ import { FilterScene, AnchorBeam, HashStream } from "@/components/SceneFx";
 import { IntelligenceSection, ForensicSection } from "@/components/Analytics";
 import { TxNetwork, WalletGraph } from "@/components/LiveChain";
 import { analyzeAll } from "@/lib/analytics";
+import Universe3D from "@/components/Universe3D";
+import TokenIntel from "@/components/TokenIntel";
+import WalletMonitor from "@/components/WalletMonitor";
 
 export const revalidate = 300;
 
@@ -216,6 +219,16 @@ export default async function Home() {
       </div>
       </Reveal>
 
+      {tokens.length > 0 && (
+        <section className="section" aria-label="Advanced 3D token universe">
+          <div className="section-head">
+            <h2>3D token universe</h2>
+            <span className="hint">every radar token as a real-logo node · drag to rotate · tap a coin to open it · green rim = up 24h, red = down</span>
+          </div>
+          <Universe3D tokens={tokens.slice(0, 36).map((t) => ({ id: t.id, symbol: t.symbol, name: t.name, image: t.image, ch24: t.price_change_percentage_24h, mcap: t.market_cap }))} />
+        </section>
+      )}
+
       <section className="section" aria-label="How SolScope works">
         <div className="section-head">
           <h2>How it works</h2>
@@ -345,6 +358,12 @@ export default async function Home() {
           </div></InView>
         </section>
       )}
+
+      {tokens.length > 0 && (
+        <TokenIntel tokens={tokens.slice(0, 12).map((t, i) => ({ id: t.id, symbol: t.symbol, name: t.name, image: t.image, price: t.current_price, ch24: t.price_change_percentage_24h, ch7: t.price_change_percentage_7d_in_currency ?? null, mcap: t.market_cap, vol: t.total_volume, risk: signals[i]?.risk ?? 0, momentum: signals[i]?.momentum ?? 0 }))} />
+      )}
+
+      <WalletMonitor />
 
       {signals.length > 0 && <IntelligenceSection signals={signals} />}
       {signals.length > 0 && <ForensicSection signals={signals} />}

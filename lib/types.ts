@@ -62,4 +62,6 @@ export interface AnchorRecord {
   sha256: string;
   tokens: number;
   blockTime: number | null;
+  /** v2 anchors carry the full compact snapshot in the memo itself. */
+  memoData?: string;
 }

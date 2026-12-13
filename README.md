@@ -29,6 +29,11 @@ SolScope helps you discover Solana's long-tail tokens with live CoinGecko data, 
 
 - **Radar** — native Solana projects ranked by market cap (stablecoins, wrapped/tokenized assets, SOL derivatives and multi-chain majors filtered out), top 50 live with price, 24h/7d change, volume and 7-day sparklines.
 - **Trending** — CoinGecko's most-searched coins right now.
+- **3D token universe** — every radar token as a real-logo node orbiting a Solana core; drag to rotate, tap a coin to open it. Works on phones.
+- **Token safety scanner** — real mainnet mint/freeze authority, supply and holder-concentration checks per token with a transparent score (not a honeypot/rug guarantee).
+- **Whale tracking** — biggest holder accounts and recent large movements per token from Solana mainnet RPC.
+- **AI token analysis** — AI text generated only from the verified facts on the page, labelled AI-generated; formula signals stay labelled as formulas. Live free AI route first, dated pre-generated Groq analysis as fallback.
+- **Live wallet monitoring** — paste any public address: SOL balance, token holdings and recent transactions from mainnet, auto-refreshing, watchlist in your browser. Read-only; no connect, no signing.
 - **Token pages** — price chart (24h / 7d / 30d / 90d), market stats, all-time high, categories and description.
 - **Onchain Proof** — every day, the top 20 native Solana tokens by market cap are snapshotted, hashed with SHA-256, and the hash is written to Solana devnet in an SPL Memo transaction. [/proof](https://solscope-rouge.vercel.app/proof) reads those anchors back over Solana RPC, shows the anchor timeline, and lets anyone recompute the hash.
 - **Public JSON API** — `GET /api/anchors` returns every anchor (date, sha256, slot, tx, explorer URL, verified flag) with its published snapshot data; `GET /api/anchors/latest` returns just the newest.
@@ -117,9 +122,7 @@ The script expects the keypair at `~/workspace/long-tail/.secrets/devnet-anchor.
 
 ## Daily anchoring cron
 
-The daily anchor runs `scripts/anchor.mjs` on GitHub Actions (free for public repos; workflow YAML is ready and the repo secrets are set — adding the workflow file needs a token with `workflow` scope, a one-time owner step in the GitHub UI), commits the published snapshot back to `public/snapshots/`, and the push redeploys the site. The script is idempotent — if today is already anchored it exits without a second transaction — and each new snapshot carries `prev_sha256`, the previous anchor's hash, inside its hashed payload (hash chain), so days cannot be reordered or silently dropped.
-
-Required repo secrets: `DEVNET_KEYPAIR_JSON` (the throwaway devnet anchor keypair as a JSON byte array) and optionally `COINGECKO_API_KEY`. Test locally without sending anything: `DRY_RUN=1 node scripts/anchor.mjs`.
+The daily anchor runs on **Vercel Cron** (free tier, `vercel.json`, 04:17 UTC daily) hitting `/api/cron/anchor`. It snapshots the top 20 from live CoinGecko data, hashes the compact canonical string (previous anchor's hash inside — hash chain), and writes `SOLSCOPE v2 | <date> | sha256:<hash> | tokens:20 | data:<full compact snapshot>` to Solana devnet via the Memo program, so v2 anchors verify straight from chain with no published file needed. Idempotent: if today (UTC) is already anchored it exits without a second transaction. The devnet keypair lives only in the `DEVNET_KEYPAIR_JSON` Vercel env var (sensitive) and the route is protected by `CRON_SECRET`; no key is in this repo. `scripts/anchor.mjs` remains for manual v1 anchors with published snapshot files.
 
 ## Embed + badge + bot
 
@@ -134,13 +137,13 @@ MIT — see [LICENSE](LICENSE).
 ## Why devnet / honest limits
 
 - Anchoring runs on **Solana devnet** (test network) with a throwaway wallet: zero-cost, publicly readable, and enough to prove the verification loop end to end. No real funds move and there are no mainnet writes yet — mainnet anchoring is the first roadmap item once daily anchoring is automated.
-- Anchoring is not yet on an automated daily cron; anchors exist for the days listed above, and the timeline shows exactly those — no placeholder days.
+- Daily anchoring is automated by Vercel Cron (04:17 UTC); the timeline shows exactly the anchors read from chain — no placeholder days.
 - Prices are CoinGecko reference values and can lag under rate limits; if CoinGecko rate-limits, pages show a graceful "temporarily unavailable" / delayed-data state instead of fake data.
 - SolScope is a discovery and verification tool, not financial advice. It never asks you to connect a wallet.
 
 ## Roadmap
 
-- Automated daily anchoring (cron), then mainnet anchoring.
+- Mainnet anchoring (daily devnet cron is live).
 - "New long-tail token" alerts when a token first passes the filter.
 - Read-only wallet connect to match your holdings against the radar.
 - Historical rank explorer across anchored days.

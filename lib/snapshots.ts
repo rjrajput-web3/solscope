@@ -49,7 +49,11 @@ export async function getAnchorStatuses(anchors: AnchorRecord[]): Promise<Anchor
   const byHash = new Map(snaps.map((s) => [s.sha256, s]));
   return anchors.map((anchor) => {
     const snapshot = byTx.get(anchor.signature) ?? byHash.get(anchor.sha256) ?? null;
-    const verified = !!snapshot && snapshotHash(snapshot) === anchor.sha256;
+    // v2 cron anchors carry the full compact snapshot in the memo data
+    // itself, so they verify straight from chain with no published file.
+    const memoVerified = !!anchor.memoData &&
+      crypto.createHash("sha256").update(anchor.memoData).digest("hex") === anchor.sha256;
+    const verified = memoVerified || (!!snapshot && snapshotHash(snapshot) === anchor.sha256);
     return { anchor, snapshot, verified };
   });
 }
